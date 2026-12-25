@@ -68,6 +68,7 @@ fun SettingsScreen(
     onTestPage: () -> Unit,
     onChangePrinter: () -> Unit,
     onForget: () -> Unit,
+    onLicences: () -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -165,6 +166,7 @@ fun SettingsScreen(
                 context.open(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
             }
         }
+        Card { Link(R.string.licences, R.string.licence_gpl, onLicences) }
         if (printer != null) SecondButton(stringResource(R.string.forget_printer), !state.busy, danger = true, onClick = onForget)
         Text(
             stringResource(R.string.version, remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }),

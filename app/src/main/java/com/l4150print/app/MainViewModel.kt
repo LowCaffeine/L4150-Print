@@ -43,7 +43,7 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.io.Serializable
 
-enum class Screen { HOME, SETUP, SETTINGS, PREVIEW, PAGES, JOB, SCAN, SCAN_PAGE, SCAN_SAVE }
+enum class Screen { HOME, SETUP, SETTINGS, LICENCES, PREVIEW, PAGES, JOB, SCAN, SCAN_PAGE, SCAN_SAVE }
 
 data class PrintOptions(
     val mono: Boolean = false,

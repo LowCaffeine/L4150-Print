@@ -45,7 +45,7 @@ The app sends nothing to the internet and collects no data. It only talks to the
 
 You need a phone or tablet with Android 8.0 or later, on the same Wi-Fi network as an Epson L4150.
 
-1. On the device, open the [Releases page](https://github.com/LowCaffeine/L4150-Print/releases) and download `L4150-Print-v1.0.apk`.
+1. On the device, open the [Releases page](https://github.com/LowCaffeine/L4150-Print/releases) and download `L4150-Print-v1.0.1.apk`.
 2. Open the file. If Android asks, allow your browser or file app to install unknown apps. On Samsung devices, Auto Blocker (Settings > Security and privacy) has to be off during the install.
 3. Open **L4150 Print**. If Android asks, allow it to find devices on your network.
 4. Tap your printer in the list, or type its IP address.
@@ -129,12 +129,22 @@ To test on the printer, print the test page from the app's settings (1 sheet). [
 
 ## License
 
-GPL-2.0-or-later, see [LICENSE](LICENSE).
+The source code is under GPL-2.0-or-later, see [LICENSE](LICENSE). The built APK is distributed under GPL version 3, which "or later" allows, because some of the libraries in it use the Apache License 2.0. That license is compatible with version 3 of the GPL but not with version 2.
 
-The print data encoder is ported from the Epson Inkjet Printer Driver (ESC/P-R) for Linux 1.7.17, Copyright (C) Seiko Epson Corporation, which is under the same license.
+The APK contains the following. The full texts are in [app/src/main/assets](app/src/main/assets), and in the app under Settings > Licences.
 
-PDF pages are drawn by [PDFium](https://pdfium.googlesource.com/pdfium/) through [PdfiumAndroidKt](https://github.com/johngray1965/PdfiumAndroidKt) 2.0.3 (Apache License 2.0). The Apache License is compatible with version 3 of the GPL but not version 2, so the built APK is distributed under GPL version 3, which "or later" allows.
+| Part | License |
+|---|---|
+| This app | [GPL version 3](app/src/main/assets/licenses/GPL-3.0.txt) |
+| [PDFium](https://pdfium.googlesource.com/pdfium/), build 6322, and the libraries in it: Abseil, Anti-Grain Geometry, FreeType, ICU, Little CMS, libjpeg-turbo, libpng, LibTIFF, OpenJPEG and zlib | [Several](app/src/main/assets/licenses/PDFium.txt) |
+| [PdfiumAndroidKt](https://github.com/johngray1965/PdfiumAndroidKt) 2.0.3 | [Apache License 2.0](app/src/main/assets/licenses/PdfiumAndroidKt.txt) |
+| AndroidX, Jetpack Compose, Kotlin, kotlinx.coroutines, kotlinx.serialization, Guava and annotation libraries | [Apache License 2.0](app/src/main/assets/licenses/Apache-2.0.txt) |
+| [Figtree](https://github.com/erikdkennedy/figtree) font, Copyright 2022 The Figtree Project Authors | [SIL Open Font License 1.1](app/src/main/assets/Figtree-OFL.txt) |
 
-The scanner client was written from replies measured on the printer ([docs/Epson-L4150-scanning-summary.md](docs/Epson-L4150-scanning-summary.md)). The `epsonds` driver of sane-backends covers the same protocol but is licensed under GPL version 2 only, which does not fit version 3, so none of its code is included.
+This software is based in part on the work of the Independent JPEG Group. Portions of this software are copyright © 2023 The FreeType Project (www.freetype.org). All rights reserved.
 
-The font is [Figtree](https://github.com/erikdkennedy/figtree), Copyright 2022 The Figtree Project Authors, under the SIL Open Font License 1.1 ([license text](app/src/main/assets/Figtree-OFL.txt)).
+### Where the printer and scanner code comes from
+
+**Printing:** the print data encoder is ported from the Epson Inkjet Printer Driver (ESC/P-R) for Linux 1.7.17, Copyright (C) Seiko Epson Corporation 2002-2019, which is under GPL-2.0-or-later. It was rewritten in Kotlin in 2026.
+
+**Scanning:** how to talk to the scanner was learned from the `epsonds` driver of [sane-backends](https://gitlab.com/sane-project/backends) 1.2.1. Test scripts that followed that driver were tried on the printer, and the app's scanner client was then written in Kotlin from those scripts and the replies measured ([docs/Epson-L4150-scanning-summary.md](docs/Epson-L4150-scanning-summary.md)). `epsonds` is under GPL version 2 only, which does not fit version 3, so none of its code is included.

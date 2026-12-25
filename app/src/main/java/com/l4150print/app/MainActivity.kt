@@ -48,6 +48,7 @@ import com.l4150print.app.ui.HomeScreen
 import com.l4150print.app.ui.JobDrawer
 import com.l4150print.app.ui.JobPage
 import com.l4150print.app.ui.JobStrip
+import com.l4150print.app.ui.LicencesScreen
 import com.l4150print.app.ui.PagePickerScreen
 import com.l4150print.app.ui.PreviewScreen
 import com.l4150print.app.ui.Rail
@@ -142,6 +143,7 @@ private fun Screens(model: MainViewModel, scans: ScanViewModel, state: PrintStat
         when (screen) {
             Screen.PAGES -> model.show(Screen.PREVIEW)
             Screen.SETUP -> model.leaveSetup()
+            Screen.LICENCES -> model.show(Screen.SETTINGS)
             Screen.JOB -> model.leaveJobPage()
             Screen.SCAN_PAGE, Screen.SCAN_SAVE -> model.show(Screen.SCAN)
             else -> model.show(Screen.HOME)
@@ -170,9 +172,11 @@ private fun Screens(model: MainViewModel, scans: ScanViewModel, state: PrintStat
                 onTestPage = { toPrint(model::printTestPage) },
                 onChangePrinter = model::findPrinter,
                 onForget = model::forgetPrinter,
+                onLicences = { model.show(Screen.LICENCES) },
                 onBack = back,
             )
         }
+        screen == Screen.LICENCES -> LicencesScreen(back)
         screen == Screen.PREVIEW && opened != null -> PreviewScreen(
             opened, options, state,
             onOptions = model::changeOptions,

@@ -139,3 +139,5 @@ Confirmed by the user with version 0.5: scans of 2 or 3 pages, moving, rotating 
 Version 1.0 has the same features. It is a release build, signed with the same key as before.
 
 Not reported by the user as tried on the L4150, and so tested only with the fake printer: page choices such as `1-3,7`, Odd and Even, several copies, Cancel from the notification, running out of paper and going on after loading it, the Offline message, and Busy during a job from the PC.
+
+Version 1.0.1 adds the licence texts and Settings > Licences. Printing and scanning are unchanged. The PDFium in PdfiumAndroidKt 2.0.3 is build 6322 of February 2024: the arm64 file is identical to the one in the public `chromium/6322` build of pdfium-binaries.
