@@ -1,0 +1,310 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">L4150 Print</string>
+    <string name="back">Back</string>
+
+    <!-- Home -->
+    <string name="home_title">Home</string>
+    <string name="print_note">PDF or photo</string>
+    <string name="scan_note">Pages into a PDF</string>
+    <plurals name="scan_waiting">
+        <item quantity="one">%1$d page not finished</item>
+        <item quantity="other">%1$d pages not finished</item>
+    </plurals>
+    <string name="scanned">Scanned</string>
+    <string name="printer_name">EPSON L4150</string>
+    <string name="printer_not_set">No printer yet. Tap to find it.</string>
+    <string name="remembered">%1$s · remembered</string>
+    <string name="recent">Recent</string>
+    <string name="clear">Clear</string>
+    <string name="photo">Photo</string>
+    <plurals name="page_count">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+    <string name="try_again">Try again</string>
+    <string name="searching_again">Searching the network…</string>
+    <string name="what_printing">What are you printing?</string>
+    <string name="open_pdf">Open a PDF</string>
+    <string name="choose_photo">Choose a photo</string>
+    <string name="opening">Opening the file…</string>
+    <string name="open_password">This PDF has a password. Save a copy without the password and open that.</string>
+    <string name="open_damaged">This PDF is damaged and cannot be opened.</string>
+    <string name="open_unsupported">This file is not a PDF or photo that can be opened.</string>
+    <string name="open_failed">The file could not be copied into the app. Check that it is downloaded and that there is free storage.</string>
+
+    <!-- Setup -->
+    <string name="setup_title">Find your printer</string>
+    <string name="wifi_hint">Keep this device on the same Wi-Fi as the printer.</string>
+    <string name="searching">Searching the network…</string>
+    <string name="search_again">Search again</string>
+    <string name="none_found">No L4150 found. Check that the printer is on and uses the same Wi-Fi, then search again or type its address.</string>
+    <string name="ip_label">Or type the IP address</string>
+    <string name="use_printer">Use this printer</string>
+    <string name="checking">Checking…</string>
+    <string name="other_device">The device at that address is not an Epson L4150.</string>
+
+    <!-- Settings -->
+    <string name="settings">Settings</string>
+    <string name="ip_address">IP address</string>
+    <string name="mac_address">MAC address</string>
+    <string name="connection">Connection</string>
+    <string name="connection_value">Wi-Fi · port %1$d</string>
+    <string name="pages_printed">Pages printed</string>
+    <string name="last_checked">Last checked</string>
+    <string name="just_now">Just now</string>
+    <string name="not_yet">Not yet</string>
+    <string name="test_page">Test page</string>
+    <string name="test_question">Print 1 test page?</string>
+    <string name="test_detail">It uses one sheet of A4 paper.</string>
+    <string name="print">Print</string>
+    <string name="not_now">Not now</string>
+    <string name="change_printer">Change printer</string>
+    <string name="find_printer">Find a printer</string>
+    <string name="appearance">Appearance</string>
+    <string name="system">System</string>
+    <string name="light">Light</string>
+    <string name="dark">Dark</string>
+    <string name="job_view">While printing, show</string>
+    <string name="job_view_row">Side row</string>
+    <string name="job_view_page">Print page</string>
+    <string name="job_view_row_note">A slim row at the side of the screen fills up as the job prints. Tap it for details.</string>
+    <string name="job_view_page_note">Printing opens a page with the progress. A bar at the bottom of the other screens leads back to it.</string>
+    <string name="defaults">Print defaults</string>
+    <string name="with_chevron">%1$s ›</string>
+    <string name="paper">Paper</string>
+    <string name="paper_value">A4 plain</string>
+    <string name="cancel_setting">When I cancel, stop</string>
+    <string name="cancel_midway">Midway</string>
+    <string name="cancel_full_page">After the full page</string>
+    <string name="cancel_midway_note">Stops as early as it can. How much of the page comes out depends on how fast you cancel.</string>
+    <string name="cancel_full_page_note">The page being printed always comes out whole, and no more pages follow.</string>
+    <string name="background">Background printing</string>
+    <string name="notifications">Notifications</string>
+    <string name="on">On</string>
+    <string name="off">Off</string>
+    <string name="battery">Battery use</string>
+    <string name="unrestricted">Unrestricted</string>
+    <string name="optimised">Optimised</string>
+    <string name="forget_printer">Forget this printer</string>
+    <string name="version">Version %1$s</string>
+
+    <!-- Preview -->
+    <string name="unnamed_file">Selected file</string>
+    <string name="page_position">%1$d / %2$d</string>
+    <string name="preview_of_page">Preview of page %1$d</string>
+    <string name="page_not_shown">Page %1$d cannot be shown</string>
+    <string name="colour">Colour</string>
+    <string name="mono">Black and white</string>
+    <string name="pages">Pages</string>
+    <string name="copies">Copies</string>
+    <string name="fewer_copies">Fewer copies</string>
+    <string name="more_copies">More copies</string>
+    <string name="quality">Quality</string>
+    <string name="draft">Draft</string>
+    <string name="normal">Normal</string>
+    <string name="reverse">Reverse order</string>
+    <string name="double_sided">Double sided</string>
+    <string name="pages_all">All %1$d ›</string>
+    <string name="pages_odd">Odd (%1$d) ›</string>
+    <string name="pages_even">Even (%1$d) ›</string>
+    <string name="pages_custom">%1$s ›</string>
+    <plurals name="print_pages">
+        <item quantity="one">Print %1$d page</item>
+        <item quantity="other">Print %1$d pages</item>
+    </plurals>
+
+    <plurals name="print_on_sheets">
+        <item quantity="one">Print %1$d pages on %2$d sheet</item>
+        <item quantity="other">Print %1$d pages on %2$d sheets</item>
+    </plurals>
+
+    <!-- Double sided -->
+    <string name="turn_title">Turn the pages over</string>
+    <string name="turn_notification">The fronts are printed. Turn the pages over and open the app to print the backs.</string>
+    <plurals name="turn_printed">
+        <item quantity="one">The front of %1$d sheet is printed.</item>
+        <item quantity="other">The fronts of %1$d sheets are printed.</item>
+    </plurals>
+    <string name="turn_missing">The printer counted fewer pages than were sent. Check that every sheet is there before you go on, or the backs will not match.</string>
+    <string name="turn_take">Take the pages out and keep them in the same order.</string>
+    <string name="turn_insert">Put them all back in the printer with the blank sides facing you and the top of the pages pointing down.</string>
+    <string name="done">Done</string>
+    <string name="skip_backs">Do not print the backs</string>
+    <string name="finished_both">Both sides are printed.</string>
+    <string name="file_gone">The app\'s copy of this file is gone. Open the file again.</string>
+
+    <!-- Page picker -->
+    <string name="all">All</string>
+    <string name="odd">Odd</string>
+    <string name="even">Even</string>
+    <string name="custom">Custom</string>
+    <string name="pages_hint">Type pages or ranges, or tap thumbnails</string>
+    <string name="pages_label">Pages, such as 1-3,7</string>
+    <string name="page_number">Page %1$d</string>
+    <string name="selected">Selected: pages %1$s</string>
+    <string name="selected_one">Selected: page %1$d</string>
+    <string name="selected_few">Selected: pages %1$s and %2$d</string>
+    <string name="pages_none">Choose at least one page.</string>
+    <string name="pages_unclear">“%1$s” is not a page or range. Use forms such as 3-8 or 1-3,7.</string>
+    <string name="pages_gap">There is a page number missing next to a comma.</string>
+    <string name="pages_backwards">“%1$s” runs backwards. Put the smaller number first, and use Reverse order to print from the end.</string>
+    <plurals name="pages_missing">
+        <item quantity="one">There is no page %1$s. This file has %2$d page.</item>
+        <item quantity="other">There is no page %1$s. This file has %2$d pages.</item>
+    </plurals>
+    <plurals name="use_pages">
+        <item quantity="one">Use %1$d page</item>
+        <item quantity="other">Use %1$d pages</item>
+    </plurals>
+
+    <!-- Printing -->
+    <string name="contacting">Contacting the printer…</string>
+    <string name="printing">Printing page %1$d of %2$d · %3$d%%</string>
+    <string name="printing_front">Printing front %1$d of %2$d · %3$d%%</string>
+    <string name="printing_back">Printing back %1$d of %2$d · %3$d%%</string>
+    <string name="job_printing">Printing</string>
+    <string name="job_fronts">Printing fronts</string>
+    <string name="job_backs">Printing backs</string>
+    <string name="job_page">Page %1$d of %2$d</string>
+    <string name="job_front">Front %1$d of %2$d</string>
+    <string name="job_back">Back %1$d of %2$d</string>
+    <string name="percent">%1$d%%</string>
+    <plurals name="job_options">
+        <item quantity="one">%1$s · %2$s · %3$d copy</item>
+        <item quantity="other">%1$s · %2$s · %3$d copies</item>
+    </plurals>
+    <string name="leave_job_page">Print in the background</string>
+    <string name="hide_drawer">Hide drawer</string>
+    <string name="show_drawer">Show the running print</string>
+    <string name="stay_on_wifi">Stay on home Wi-Fi until sending finishes.</string>
+    <string name="all_sent">Everything is sent. The printer is finishing.</string>
+    <string name="finished">Printing finished.</string>
+    <string name="finished_missing">Printing ended, but the printer counted fewer pages than were sent. Check whether a page is missing.</string>
+    <string name="cancel">Cancel</string>
+    <string name="cancel_print">Cancel print</string>
+    <string name="cancelling">Cancelling…</string>
+    <string name="cancelling_detail">Closing the page. A part-printed sheet may come out.</string>
+    <string name="cancelling_full_page">This page is printed to its end. No more pages follow.</string>
+    <string name="cancelling_between">No more pages follow.</string>
+    <string name="cancelling_held">The cancel finishes after that.</string>
+    <string name="cancelling_problem">%1$s, cancelling…</string>
+    <string name="printer_code">(Printer code %1$s)</string>
+    <string name="cancelling_page_sent">The printer already has this page, so it still comes out. No more pages follow.</string>
+    <string name="cancelled">Printing was cancelled.</string>
+    <string name="cancelled_too_late">The cancel came too late: the printer already had every page.</string>
+    <string name="cancelled_early">Cancelled before anything was printed.</string>
+    <string name="problem_title">Printing problem</string>
+    <string name="channel_progress">Printing progress</string>
+    <string name="channel_alerts">Finished prints and problems</string>
+
+    <!-- Scanning -->
+    <string name="scan">Scan</string>
+    <string name="scanning">Scanning…</string>
+    <string name="scan_page">Scan page %1$d</string>
+    <string name="scan_next">+ Scan page %1$d</string>
+    <string name="scanning_page">Scanning page %1$d…</string>
+    <string name="scanner_starting">The scanner is getting ready.</string>
+    <string name="keep_lid_closed">Keep the lid closed.</string>
+    <string name="keep_lid_closed_slow">Keep the lid closed. This takes about 2 minutes.</string>
+    <string name="cancel_scan">Cancel scan</string>
+    <string name="place_first">Place the first page on the glass and close the lid.</string>
+    <string name="auto">Auto</string>
+    <string name="greyscale">Greyscale</string>
+    <string name="resolution">Resolution (dpi)</string>
+    <string name="slow_scan">In colour, 400 and 600 dpi take about 2 minutes a page.</string>
+    <string name="size">Size</string>
+    <string name="a4">A4</string>
+    <string name="pages_edit_hint">Tap a page to edit. Hold and drag to reorder.</string>
+    <string name="move_earlier">Move earlier</string>
+    <string name="move_later">Move later</string>
+    <string name="swap_paper">Swap the paper, then tap Scan.</string>
+    <string name="scan_summary">%1$s · %2$d dpi ›</string>
+    <string name="next_pages">Settings for the next pages</string>
+    <plurals name="finish_pages">
+        <item quantity="one">Finish (%1$d page)</item>
+        <item quantity="other">Finish (%1$d pages)</item>
+    </plurals>
+    <string name="discard">Discard</string>
+    <plurals name="discard_question">
+        <item quantity="one">Discard %1$d scanned page?</item>
+        <item quantity="other">Discard %1$d scanned pages?</item>
+    </plurals>
+    <string name="discard_detail">This cannot be undone.</string>
+    <string name="page_of">Page %1$d of %2$d</string>
+    <string name="turn">Rotate</string>
+    <string name="crop">Crop</string>
+    <string name="whole_page">Whole page</string>
+    <string name="crop_hint">Page to crop. Drag the frame around the part to keep.</string>
+    <string name="rescan">Rescan</string>
+    <string name="rescan_question">Scan page %1$d again?</string>
+    <string name="rescan_detail">Put the page on the glass and close the lid. The old scan stays if this one fails.</string>
+    <string name="delete">Delete</string>
+    <string name="delete_question">Delete page %1$d?</string>
+    <string name="scan_not_shown">This page cannot be shown.</string>
+    <string name="scan_over">The scan is ready. Open the app to add a page or finish.</string>
+    <string name="scan_while_printing">The printer is still printing. Scan when it is done.</string>
+    <string name="print_while_scanning">A page is still being scanned. Print when it is done.</string>
+    <string name="scan_busy">The scanner is in use. Wait until it is done, or close other scan programs, and try again.</string>
+    <string name="scan_stopped">The scan was stopped at the printer.</string>
+    <string name="scan_error">The scanner reported a problem. Check the printer and try again.</string>
+    <string name="scanner_said">(%1$s)</string>
+    <string name="scan_interrupted">The connection to the scanner was lost. The page was not added. Try again.</string>
+    <string name="scan_no_memory">There is not enough free memory for this. Close other apps, or scan with fewer dpi.</string>
+
+    <!-- Saving a scan -->
+    <string name="save">Save</string>
+    <string name="file_name">File name</string>
+    <string name="pdf">PDF</string>
+    <string name="jpeg_images">JPEG images</string>
+    <plurals name="pages_in_pdf">
+        <item quantity="one">%1$d page in one PDF</item>
+        <item quantity="other">%1$d pages in one PDF</item>
+    </plurals>
+    <plurals name="pages_as_jpeg">
+        <item quantity="one">%1$d image</item>
+        <item quantity="other">%1$d images, one for each page</item>
+    </plurals>
+    <string name="save_to_phone">Save to phone</string>
+    <string name="share">Share</string>
+    <string name="print_pdf">Print this PDF</string>
+    <string name="print_scans">Print these pages</string>
+    <string name="making_file">Making the file…</string>
+    <string name="saved_in">Saved in Downloads/Scans</string>
+    <string name="save_failed">The file could not be saved. Check that there is free storage, or try another name.</string>
+    <string name="save_not_allowed">The app needs permission to save files. Allow it under Permissions in the app\'s system settings.</string>
+    <string name="name_missing">Type a file name first.</string>
+
+    <!-- Printer status -->
+    <string name="state_ready">Ready</string>
+    <string name="state_busy">Busy</string>
+    <string name="state_printing">Printing</string>
+    <string name="state_preparing">Getting ready</string>
+    <string name="state_no_paper">Out of paper</string>
+    <string name="state_jam">Paper jam</string>
+    <string name="state_cover">Cover open</string>
+    <string name="state_no_ink">Out of ink</string>
+    <string name="state_attention">Needs attention</string>
+    <string name="state_stuck">Check the printer</string>
+    <string name="state_offline">Offline</string>
+    <string name="busy">Printing a job from another device.</string>
+    <string name="busy_retry">The printer is printing a job from another device. Try again when it is done.</string>
+    <string name="no_paper">The printer is out of paper and may be holding another job. Load paper first.</string>
+    <string name="no_paper_job">The printer is holding your job. Load paper and it carries on.</string>
+    <string name="jam">Paper is stuck in the printer. Clear it at the printer.</string>
+    <string name="cover">Close the printer\'s cover.</string>
+    <string name="no_ink">Refill the ink and follow the steps on the printer.</string>
+    <string name="attention">The printer reports a problem. Check the printer for a warning.</string>
+    <string name="stuck">Nothing has moved for a while. Look for a paper jam or a warning light.</string>
+    <string name="offline">No reply after several tries. Check the printer and Wi-Fi.</string>
+
+    <!-- Problems -->
+    <string name="bad_address">That is not an IP address. It looks like 192.168.1.20.</string>
+    <string name="no_wifi">Not connected to Wi-Fi. Join the printer\'s network and try again.</string>
+    <string name="unreachable">No answer from the printer at that address. Check that it is on and that the address is right.</string>
+    <string name="interrupted">The connection was lost while sending. The printout may be incomplete.</string>
+    <string name="lost">The printer stopped answering. Check which pages came out before printing again.</string>
+    <string name="page_failed">A page could not be drawn, so the job was ended there. Earlier pages may have printed.</string>
+    <string name="no_memory">There is not enough free memory to print this file. Close other apps and try again.</string>
+    <string name="no_permission">The app needs permission to reach devices on your network. Allow it under Permissions in the app\'s system settings.</string>
+</resources>

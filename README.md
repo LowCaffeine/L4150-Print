@@ -1,0 +1,140 @@
+# L4150 Print
+
+An Android app that prints to and scans from an Epson L4150 over Wi-Fi. It talks straight to the printer, with no print server, plugin, account or computer in between.
+
+This is an independent project. It is not made, endorsed or supported by Epson. "Epson" is named only to say which printer the app works with.
+
+## Screenshots
+
+| Home | Print | Print progress |
+|---|---|---|
+| ![Home screen with the printer's status, the Print and Scan buttons and recent files](docs/images/home.png) | ![Print preview with colour, pages, copies, quality and double-sided options](docs/images/print-options.png) | ![Print progress in percent with a button to cancel](docs/images/print-progress.png) |
+
+| Scanned pages | Crop | Settings, dark |
+|---|---|---|
+| ![Grid of scanned pages with a place to scan the next one](docs/images/scan-pages.png) | ![Cropping a scanned page with a frame](docs/images/scan-crop.png) | ![Settings screen in the dark theme](docs/images/settings-dark.png) |
+
+The pages in the screenshots are sample documents, and the printer in them is a simulated one.
+
+## Features
+
+**Print**
+
+- PDFs and photos: opened in the app, shared from another app, or picked from the "Open with" list for PDFs.
+- Preview, all, odd, even or chosen pages (`1-3,7`), copies, reverse order, colour or black and white, Draft or Normal.
+- Double sided by hand, with a prompt when to turn the stack over.
+- Prints in the background, with progress and Cancel in the app and in a notification.
+- Shows a running job as a row at the side or as a page of its own.
+
+**Scan**
+
+- Several pages into one PDF, or one JPEG image per page, at 200, 300, 400 or 600 dpi.
+- Automatic colour detection, or colour, greyscale, black and white.
+- Rotate, crop, rescan, delete and reorder pages.
+- Saves to `Downloads/Scans`, shares or prints.
+
+**Printer**
+
+- Finds the printer on the network, and finds it again when its IP address changes.
+- Shows Ready, Printing, Busy, Out of paper, Offline and other problems.
+- Light, dark or following the system.
+
+The app sends nothing to the internet and collects no data. It only talks to the printer on your own network.
+
+## Install
+
+You need a phone or tablet with Android 8.0 or later, on the same Wi-Fi network as an Epson L4150.
+
+1. On the device, open the [Releases page](https://github.com/LowCaffeine/L4150-Print/releases) and download `L4150-Print-v1.0.apk`.
+2. Open the file. If Android asks, allow your browser or file app to install unknown apps. On Samsung devices, Auto Blocker (Settings > Security and privacy) has to be off during the install.
+3. Open **L4150 Print**. If Android asks, allow it to find devices on your network.
+4. Tap your printer in the list, or type its IP address.
+
+## Use
+
+**Print:** tap **Print**, choose a PDF or a photo, set the options and tap the print button. You can also share a file from another app to L4150 Print.
+
+**Double sided:** the printer prints one side only. The app prints pages 1, 3, 5 and so on, then asks you to turn the stack over and prints the other sides after you tap **Done**. The prompt stays even if the app is closed meanwhile. With an odd number of pages the last sheet gets a blank back, so the whole stack goes back in and every sheet ends up in the tray. Reverse order is switched off, because the stack has to go back in its original order.
+
+**Scan:** tap **Scan**, put a page on the glass and tap **Scan page 1**. Swap the paper and go on, then tap **Finish** to name the file and save, share or print it. Every page is stored on the device as soon as it is scanned, so an unfinished scan is still there after the app is closed. A failed or cancelled scan leaves the other pages as they are.
+
+With colour on Auto, a page without colour is saved in greyscale. The scanner makes a colour scan either way, so choosing Greyscale is faster. Measured times for one A4 page:
+
+| Resolution | Colour or Auto | Greyscale, black and white |
+|---|---|---|
+| 200 dpi | 24 s | 9 to 11 s |
+| 300 dpi | 28 s | not measured |
+| 400 dpi | 115 s | not measured |
+| 600 dpi | 115 s | 20 s |
+
+## Known limits
+
+- Made for the L4150 and A4 plain paper only. Other printers are not supported.
+- It scans or prints, not both at once.
+- The device must stay on Wi-Fi until the last page has started. Force-stopping the app or switching the device off interrupts the job.
+- Cancel stops the pages that follow. With Settings > When I cancel, stop > Midway, the current page also stops if you are quick; once the printer has the whole page, it comes out in full. Without paper, a cancel only goes through once paper is loaded.
+- Each page is fitted inside the printable area and centred, never cropped. An A4 page comes out at about 97% size because the printer needs 3 mm margins. Landscape pages are turned.
+- After a paper jam the job goes on without the jammed page. The app says that a page may be missing.
+- Draft is not in Epson's list for plain paper on this printer, so it may look the same as Normal.
+- PDFs with a password cannot be opened. Filled-in PDF form fields print only on Android 15 or later.
+- Scans have no searchable text (no OCR), and pages are always scanned as A4. Crop them afterwards.
+- The scanner needs up to 4 seconds after a page before it takes the next one. The app waits for it.
+- The printer is only found again in networks of up to 510 addresses around the device. Home networks usually have 254.
+- The app keeps copies of the last 8 files for the Recent list. Clear removes them.
+- Tried on a phone with Android 16 and an Android 17 emulator. Older versions, including the storage permission that saving scans needs on Android 8 and 9, are untested. [docs/findings.md](docs/findings.md) says what was confirmed on paper and what was only tested with a simulated printer.
+
+## Build
+
+You need Android Studio with Android SDK platform 37.0 and build tools 36. In PowerShell, in this folder:
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+.\gradlew.bat :app:assembleRelease
+```
+
+The APK is written to `app\build\outputs\apk\release\app-release.apk`. Windows needs long paths enabled if this folder is deeply nested.
+
+It is signed with the Android debug key of the computer that builds it. Your own build therefore does not install over the released APK: uninstall that one first, which also removes the app's settings and unfinished scans.
+
+To install it with USB debugging on:
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r app\build\outputs\apk\release\app-release.apk
+```
+
+## Test
+
+```powershell
+.\gradlew.bat :core:test
+```
+
+No paper is used. The main test decodes print files made by Epson's own Linux driver, encodes them again and requires the same bytes. To compare more driver files, set `ESCPR_PRN_DIR` to a folder of `.prn` files first.
+
+To test the scanner without the app (no paper or ink, no picture is kept), put in your printer's address:
+
+```powershell
+$env:L4150_IP = "192.168.1.20"; $env:L4150_SCANS = "GREY 200, COLOUR 300"
+.\gradlew.bat :core:test --tests "*RealScannerTest" --rerun -i
+```
+
+To test on the printer, print the test page from the app's settings (1 sheet). [docs/double-sided-test.pdf](docs/double-sided-test.pdf) with Double sided on (5 pages, 3 sheets) shows the page order, the turning direction and the blank last back.
+
+## Layout
+
+| Folder | Contents |
+|---|---|
+| `core` | Print data encoder, network sender, scanner client and PDF writer. Plain Kotlin, tested on the PC. |
+| `app` | The Android app (Jetpack Compose). |
+| `docs` | Measurements of the printer and scanner, and a test file. |
+
+## License
+
+GPL-2.0-or-later, see [LICENSE](LICENSE).
+
+The print data encoder is ported from the Epson Inkjet Printer Driver (ESC/P-R) for Linux 1.7.17, Copyright (C) Seiko Epson Corporation, which is under the same license.
+
+PDF pages are drawn by [PDFium](https://pdfium.googlesource.com/pdfium/) through [PdfiumAndroidKt](https://github.com/johngray1965/PdfiumAndroidKt) 2.0.3 (Apache License 2.0). The Apache License is compatible with version 3 of the GPL but not version 2, so the built APK is distributed under GPL version 3, which "or later" allows.
+
+The scanner client was written from replies measured on the printer ([docs/Epson-L4150-scanning-summary.md](docs/Epson-L4150-scanning-summary.md)). The `epsonds` driver of sane-backends covers the same protocol but is licensed under GPL version 2 only, which does not fit version 3, so none of its code is included.
+
+The font is [Figtree](https://github.com/erikdkennedy/figtree), Copyright 2022 The Figtree Project Authors, under the SIL Open Font License 1.1 ([license text](app/src/main/assets/Figtree-OFL.txt)).
