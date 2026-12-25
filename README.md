@@ -45,7 +45,7 @@ The app sends nothing to the internet and collects no data. It only talks to the
 
 You need a phone or tablet with Android 8.0 or later, on the same Wi-Fi network as an Epson L4150.
 
-1. On the device, open the [Releases page](https://github.com/LowCaffeine/L4150-Print/releases) and download `L4150-Print-v1.0.1.apk`.
+1. On the device, open the [Releases page](https://github.com/LowCaffeine/L4150-Print/releases) and download `L4150-Print-v1.0.2.apk`.
 2. Open the file. If Android asks, allow your browser or file app to install unknown apps. On Samsung devices, Auto Blocker (Settings > Security and privacy) has to be off during the install.
 3. Open **L4150 Print**. If Android asks, allow it to find devices on your network.
 4. Tap your printer in the list, or type its IP address.
@@ -136,12 +136,12 @@ The APK contains the following. The full texts are in [app/src/main/assets](app/
 | Part | License |
 |---|---|
 | This app | [GPL version 3](app/src/main/assets/licenses/GPL-3.0.txt) |
-| [PDFium](https://pdfium.googlesource.com/pdfium/), build 6322, and the libraries in it: Abseil, Anti-Grain Geometry, FreeType, ICU, Little CMS, libjpeg-turbo, libpng, LibTIFF, OpenJPEG and zlib | [Several](app/src/main/assets/licenses/PDFium.txt) |
-| [PdfiumAndroidKt](https://github.com/johngray1965/PdfiumAndroidKt) 2.0.3 | [Apache License 2.0](app/src/main/assets/licenses/PdfiumAndroidKt.txt) |
+| [PDFium](https://pdfium.googlesource.com/pdfium/), build 8230 from [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries), and the libraries in it, such as Abseil, Anti-Grain Geometry, Brotli, FreeType, HarfBuzz, ICU, Little CMS, libjpeg-turbo, OpenJPEG and zlib | [Several](app/src/main/assets/licenses/PDFium.txt) |
+| [PdfiumAndroidKt](https://github.com/johngray1965/PdfiumAndroidKt) 2.0.3, with its PDFium replaced and, in the 32-bit versions, one function call redirected (see `PdfiumLibraries` in [app/build.gradle.kts](app/build.gradle.kts)) | [Apache License 2.0](app/src/main/assets/licenses/PdfiumAndroidKt.txt) |
 | AndroidX, Jetpack Compose, Kotlin, kotlinx.coroutines, kotlinx.serialization, Guava and annotation libraries | [Apache License 2.0](app/src/main/assets/licenses/Apache-2.0.txt) |
 | [Figtree](https://github.com/erikdkennedy/figtree) font, Copyright 2022 The Figtree Project Authors | [SIL Open Font License 1.1](app/src/main/assets/Figtree-OFL.txt) |
 
-This software is based in part on the work of the Independent JPEG Group. Portions of this software are copyright © 2023 The FreeType Project (www.freetype.org). All rights reserved.
+This software is based in part on the work of the Independent JPEG Group. Portions of this software are copyright © 2026 The FreeType Project (www.freetype.org). All rights reserved.
 
 ### Where the printer and scanner code comes from
 

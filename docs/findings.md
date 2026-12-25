@@ -141,3 +141,10 @@ Version 1.0 has the same features. It is a release build, signed with the same k
 Not reported by the user as tried on the L4150, and so tested only with the fake printer: page choices such as `1-3,7`, Odd and Even, several copies, Cancel from the notification, running out of paper and going on after loading it, the Offline message, and Busy during a job from the PC.
 
 Version 1.0.1 adds the licence texts and Settings > Licences. Printing and scanning are unchanged. The PDFium in PdfiumAndroidKt 2.0.3 is build 6322 of February 2024: the arm64 file is identical to the one in the public `chromium/6322` build of pdfium-binaries.
+
+## 1.0.2: a current PDFium
+
+- PdfiumAndroidKt 2.0.3 brings PDFium 6322 of February 2024, without the security fixes since then. The build now takes PDFium 8230 of December 2026 from pdfium-binaries, checks its SHA-256 and packs it instead. To update it, change `pdfiumBuild` in `gradle/libs.versions.toml`, the four checksums in `app/build.gradle.kts` and the licence texts in `app/src/main/assets/licenses/PDFium.txt`.
+- All functions PdfiumAndroidKt calls are still there with compatible parameters, except `operator delete(void*, unsigned)`, which only its 32-bit libraries call. The build points that call to `operator delete(void*)`. This was checked in the files, but not run: the emulator has no 32-bit support.
+- Checked with 360 PDFs, most of them PDFium's own test files, drawn at print size by the 1.0.1 and the 1.0.2 APK: 300 are identical to the pixel. Among the others the new version shows pictures, notes and colours that the old one missed, and one file that crashed the old version now opens. Three malformed or specially protected test files that the old version drew are now refused with a message.
+- Pages are now drawn at their exact height instead of one rounded down to whole points. On A4 this moves the bottom of the page by up to 4 dots (0.3 mm).

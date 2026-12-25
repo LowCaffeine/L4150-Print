@@ -10,6 +10,16 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        exclusiveContent {
+            // Current builds of PDFium, see app/build.gradle.kts.
+            forRepository {
+                ivy("https://github.com/bblanchon/pdfium-binaries/releases/download") {
+                    patternLayout { artifact("chromium/[revision]/[artifact].[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeGroup("pdfium-binaries") }
+        }
     }
 }
 rootProject.name = "L4150Print"
