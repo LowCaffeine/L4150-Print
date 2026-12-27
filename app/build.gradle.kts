@@ -17,8 +17,9 @@ android {
         applicationId = "com.l4150print.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 11
-        versionName = "1.0.2"
+        versionCode = 12
+        versionName = "1.5.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -36,7 +37,13 @@ android {
     buildFeatures { compose = true }
 
     // PdfiumAndroidKt has its own copies of these. The ones made by the task below come first.
-    packaging { jniLibs { pickFirsts += listOf("lib/*/libpdfium.so", "lib/*/libpdfiumandroid.so") } }
+    packaging {
+        jniLibs {
+            pickFirsts += listOf("lib/*/libpdfium.so", "lib/*/libpdfiumandroid.so")
+            // Compressed. The libraries for four kinds of processors make up most of the APK, and a device needs one kind.
+            useLegacyPackaging = true
+        }
+    }
 }
 
 /**
@@ -116,6 +123,7 @@ androidComponents.onVariants { it.sources.jniLibs?.addGeneratedSourceDirectory(p
 
 dependencies {
     implementation(project(":core"))
+    implementation(project(":ocr"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -125,6 +133,8 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.pdfium.android)
     implementation(libs.pdfium.android.core)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.junit)
     for (cpu in listOf("arm64", "arm", "x64", "x86")) {
         pdfiumBuild.name("pdfium-binaries:pdfium-android-$cpu:${libs.versions.pdfiumBuild.get()}@tgz")
     }

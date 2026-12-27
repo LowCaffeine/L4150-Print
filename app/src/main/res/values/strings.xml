@@ -94,10 +94,13 @@
     <string name="not_epson">This app is not made, endorsed or supported by Epson.</string>
     <string name="part_pdfium">PDFium</string>
     <string name="part_pdfium_android">PdfiumAndroidKt</string>
+    <string name="part_paddle">PaddleOCR models</string>
+    <string name="part_onnx">ONNX Runtime</string>
     <string name="part_androidx">AndroidX, Kotlin and others</string>
     <string name="part_figtree">Figtree font</string>
     <string name="licence_gpl">GPL 3</string>
     <string name="licence_apache">Apache 2.0</string>
+    <string name="licence_mit">MIT and others</string>
     <string name="licence_several">Several</string>
     <string name="licence_ofl">OFL 1.1</string>
     <string name="version">Version %1$s</string>
@@ -221,6 +224,9 @@
     <string name="keep_lid_closed">Keep the lid closed.</string>
     <string name="keep_lid_closed_slow">Keep the lid closed. This takes about 2 minutes.</string>
     <string name="cancel_scan">Cancel scan</string>
+    <string name="searchable">Searchable text</string>
+    <string name="searchable_note">Text in PDFs can be searched and copied. It is read on this phone, without internet.</string>
+    <string name="searchable_dpi">Text in PDFs can be searched and copied. For small print, 300 dpi works better.</string>
     <string name="place_first">Place the first page on the glass and close the lid.</string>
     <string name="auto">Auto</string>
     <string name="greyscale">Greyscale</string>
@@ -283,6 +289,12 @@
     <string name="print_pdf">Print this PDF</string>
     <string name="print_scans">Print these pages</string>
     <string name="making_file">Making the file…</string>
+    <string name="reading_page">Reading page %1$d of %2$d…</string>
+    <string name="not_searchable">The text could not be read, so this PDF cannot be searched. The pages themselves are complete.</string>
+    <plurals name="pages_not_searchable">
+        <item quantity="one">The text of %1$d page could not be read, so it cannot be searched. The page itself is complete.</item>
+        <item quantity="other">The text of %1$d pages could not be read, so they cannot be searched. The pages themselves are complete.</item>
+    </plurals>
     <string name="saved_in">Saved in Downloads/Scans</string>
     <string name="save_failed">The file could not be saved. Check that there is free storage, or try another name.</string>
     <string name="save_not_allowed">The app needs permission to save files. Allow it under Permissions in the app\'s system settings.</string>

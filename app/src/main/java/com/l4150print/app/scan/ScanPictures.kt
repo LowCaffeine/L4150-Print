@@ -24,6 +24,7 @@ import com.l4150print.core.scan.Crop
 import com.l4150print.core.scan.JpegInfo
 import com.l4150print.core.scan.PageColour
 import com.l4150print.core.scan.PdfWriter
+import com.l4150print.core.scan.Word
 import com.l4150print.core.scan.blackLimit
 import com.l4150print.core.scan.brightness
 import com.l4150print.core.scan.hasColour
@@ -66,18 +67,34 @@ class ScanPictures {
         return hasColour(pixels)
     }
 
-    fun writePdf(pages: List<ScanPage>, out: OutputStream) = PdfWriter(out).use { pdf ->
+    /**
+     * The part of the page that is kept, for finding its text, and how many times smaller than the scan it is.
+     * It has the scanner's own colours and is not turned yet.
+     */
+    fun forReading(page: ScanPage): Pair<Bitmap, Float> {
+        var sample = 1
+        while (page.dpi / (sample * 2) >= READING_DPI) sample *= 2
+        val (left, top, right, bottom) = page.crop.pixels(page.width, page.height)
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        val part = region(page.file) { it.decodeRegion(Rect(left, top, right, bottom), options) }
+            ?: throw IOException("The scan cannot be read")
+        return part to (right - left).toFloat() / part.width
+    }
+
+    /** Writes [pages] into one PDF. The [words] found on a page go invisibly over its picture. */
+    fun writePdf(pages: List<ScanPage>, out: OutputStream, words: Map<ScanPage, List<Word>> = emptyMap()) = PdfWriter(out).use { pdf ->
         for (page in pages) {
+            val text = words[page].orEmpty()
             val info = page.file.inputStream().buffered().use(JpegInfo::read)
             when {
-                page.colour == PageColour.MONO -> addMono(pdf, page)
-                unchanged(page, info) -> page.file.inputStream().use { pdf.addJpeg(it, info, page.dpi, page.turns) }
+                page.colour == PageColour.MONO -> addMono(pdf, page, text)
+                unchanged(page, info) -> page.file.inputStream().use { pdf.addJpeg(it, info, page.dpi, page.turns, text) }
                 else -> {
                     val temporary = File.createTempFile("page", null, page.file.parentFile)
                     try {
                         temporary.outputStream().use { compress(page, turns = 0, it) }
                         val new = temporary.inputStream().buffered().use(JpegInfo::read)
-                        temporary.inputStream().use { pdf.addJpeg(it, new, page.dpi, page.turns) }
+                        temporary.inputStream().use { pdf.addJpeg(it, new, page.dpi, page.turns, text) }
                     } finally {
                         temporary.delete()
                     }
@@ -108,13 +125,13 @@ class ScanPictures {
     }
 
     /** Black and white pages are packed in strips, which needs little memory at any resolution. */
-    private fun addMono(pdf: PdfWriter, page: ScanPage) {
+    private fun addMono(pdf: PdfWriter, page: ScanPage, words: List<Word>) {
         val limit = limit(page)
         val (left, top, right, bottom) = page.crop.pixels(page.width, page.height)
         val width = right - left
         region(page.file) { decoder ->
             var strip = IntArray(0)
-            pdf.addMono(width, bottom - top, page.dpi, page.turns) { y, row ->
+            pdf.addMono(width, bottom - top, page.dpi, page.turns, words) { y, row ->
                 if (y % STRIP == 0) {
                     val part = decoder.decodeRegion(Rect(left, top + y, right, minOf(top + y + STRIP, bottom)), null)
                     if (strip.size < width * part.height) strip = IntArray(width * part.height)
@@ -204,6 +221,9 @@ class ScanPictures {
     private companion object {
         val GREY = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
         const val COLOUR_DPI = 75
+
+        /** Enough for small print. More takes memory and time, but finds no more text. */
+        const val READING_DPI = 300
         const val QUALITY = 92
         const val STRIP = 512
     }

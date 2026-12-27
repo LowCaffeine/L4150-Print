@@ -30,6 +30,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.l4150print.app.R
 import com.l4150print.app.SaveState
+import com.l4150print.app.scan.Reading
 
 /** The end of a scan: name, format, and where it goes. */
 @Composable
@@ -39,6 +40,8 @@ fun ScanSaveScreen(
     count: Int,
     state: SaveState,
     working: Boolean,
+    reading: Reading?,
+    unread: Int,
     onName: (String) -> Unit,
     onFormat: (Boolean) -> Unit,
     onSave: () -> Unit,
@@ -78,10 +81,17 @@ fun ScanSaveScreen(
             Choice(stringResource(R.string.jpeg_images), !asPdf, Modifier.weight(1f)) { if (!working) onFormat(false) }
         }
         when {
+            reading != null -> Card {
+                Text(stringResource(R.string.reading_page, reading.page, reading.count))
+                Bar((reading.page - 1f) / reading.count)
+            }
             working -> Card { Text(stringResource(R.string.making_file)); Bar(null) }
             state is SaveState.Failed -> StateCard(null, stringResource(state.message), CardKind.ERROR)
             saved != null -> StateCard(stringResource(R.string.saved_in), saved.names.joinToString("\n"))
             else -> StateCard(null, pluralStringResource(if (asPdf) R.plurals.pages_in_pdf else R.plurals.pages_as_jpeg, count, count))
+        }
+        if (unread > 0) {
+            StateCard(null, if (unread == count) stringResource(R.string.not_searchable) else pluralStringResource(R.plurals.pages_not_searchable, unread, unread))
         }
     }
 }

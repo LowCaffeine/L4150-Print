@@ -7,7 +7,11 @@ coreKtx = "1.20.0"
 lifecycle = "2.11.1"
 pdfium = "2.0.3"
 pdfiumBuild = "8230"
+coroutines = "1.9.0"
+onnxruntime = "1.23.2" # later ones report their use to Microsoft
 junit = "4.13.2"
+androidxTest = "1.7.0"
+pdfbox = "3.0.8"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -19,9 +23,14 @@ compose-ui = { module = "androidx.compose.ui:ui" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
 pdfium-android = { module = "io.legere:pdfiumandroid", version.ref = "pdfium" }
 pdfium-android-core = { module = "io.legere:pdfiumandroid-core", version.ref = "pdfium" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+onnxruntime-android = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntime" }
+pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
 junit = { module = "junit:junit", version.ref = "junit" }
+androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTest" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

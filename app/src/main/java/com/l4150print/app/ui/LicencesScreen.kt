@@ -42,6 +42,8 @@ private enum class Licence(@param:StringRes val part: Int, @param:StringRes val 
     APP(R.string.app_name, R.string.licence_gpl, "licenses/GPL-3.0.txt"),
     PDFIUM(R.string.part_pdfium, R.string.licence_several, "licenses/PDFium.txt"),
     PDFIUM_ANDROID(R.string.part_pdfium_android, R.string.licence_apache, "licenses/PdfiumAndroidKt.txt"),
+    PADDLE(R.string.part_paddle, R.string.licence_apache, "licenses/PaddleOCR.txt"),
+    ONNX(R.string.part_onnx, R.string.licence_mit, "licenses/ONNX-Runtime.txt"),
     ANDROIDX(R.string.part_androidx, R.string.licence_apache, "licenses/Apache-2.0.txt"),
     FIGTREE(R.string.part_figtree, R.string.licence_ofl, "Figtree-OFL.txt"),
 }

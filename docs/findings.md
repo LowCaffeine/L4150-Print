@@ -148,3 +148,42 @@ Version 1.0.1 adds the licence texts and Settings > Licences. Printing and scann
 - All functions PdfiumAndroidKt calls are still there with compatible parameters, except `operator delete(void*, unsigned)`, which only its 32-bit libraries call. The build points that call to `operator delete(void*)`. This was checked in the files, but not run: the emulator has no 32-bit support.
 - Checked with 360 PDFs, most of them PDFium's own test files, drawn at print size by the 1.0.1 and the 1.0.2 APK: 300 are identical to the pixel. Among the others the new version shows pictures, notes and colours that the old one missed, and one file that crashed the old version now opens. Three malformed or specially protected test files that the old version drew are now refused with a message.
 - Pages are now drawn at their exact height instead of one rounded down to whole points. On A4 this moves the bottom of the page by up to 4 dots (0.3 mm).
+
+## 1.5.0: searchable text
+
+**PDF writer.** The app's own `PdfWriter` was extended instead of adding PdfBox-Android. It writes straight to the file at any size, keeps the scanner's JPEG data, and needed only a text layer and one small font. The library would have added a second way of writing PDFs that holds the document in memory.
+
+- The text is written with a font made for the purpose. All its characters share one shape, and a table says which character each number stands for, so any character can be saved.
+- **The shape must not be empty.** PDFium, which Chrome and Android use, marks found text as high as its shape is. With empty shapes the mark was a thin line. The shape is now as high as the text but has no area, so it cannot be painted.
+- A page without text is written as in 1.0.2.
+- **Arabic is written as it stands on the paper**, from left to right, letters and words. Programs turn it round themselves. Written in the order it is read, PDFium, MuPDF and Xpdf all gave it back in reverse. Several Latin words in a row within an Arabic line come out of PDFium in reverse order ("law second Newton"). Each word is still found.
+- **Arabic words carry the mark `/ReversedChars`**, as in PDFs from Chrome and Edge. It says that the letters are stored from left to right. It changes nothing in PDFium, MuPDF, Xpdf and Google Drive, which copied Arabic correctly without it too. The viewer in Samsung's My Files scrambles copied Arabic on a Galaxy S24 Ultra, while Google Drive on the same phone copies it correctly. Storing the letters in reading order, or the word as `ActualText`, broke copying in PDFium and MuPDF.
+
+**Reading** uses models of PaddleOCR (Apache License 2.0): `PP-OCRv6_tiny_det` finds the lines, `PP-OCRv6_small_rec` reads Latin letters and `arabic_PP-OCRv5_mobile_rec` Arabic. ML Kit was tried first and worked, but its terms do not fit an APK together with Epson's GPL code.
+
+- **ONNX Runtime stays at 1.23.2.** Version 1.32.0 for Android has a part that starts with the app and reports its use to Microsoft (`ai.onnxruntime.TelemetryInitializer`). In 1.23.2 there is no such part, no network permission and no server address. Look for it before updating.
+- The Arabic model leaves out Latin words and numbers within Arabic lines. So lines are split at their gaps, and pieces that were left out or read unsurely are cut out and read again by both models. This also finds Arabic words within Latin lines.
+- The tiny model for reading was as good on clean pages, but on a poor copy of 7 point print it found 204 of 364 words and the small one 329.
+- The native libraries are now compressed in the APK. It has 81 MB, of which the models take 27.
+- Tests on the PC do not run the models, because ONNX Runtime does not load in the Java of Android Studio on Windows (its C++ runtime is too old). `SearchablePdfTest` runs them on a device.
+
+Checked on an Android 17 emulator and on the PC with drawn pages, among them small print of 7 points, two columns, pages on their side and upside down, cropped ones, and Arabic with English words and numbers in the same line:
+
+| Pages | Words found | ML Kit |
+|---|---|---|
+| English, 300 dpi, in the app | 1350 of 1350 | 1346 |
+| English, 200 dpi, in the app | 1350 of 1350 | not compared |
+| Arabic and mixed, 200 dpi, in the app without a connection | 1347 of 1350 (punctuation aside) | cannot read it |
+
+The sides of the words were off by 0.2 to 0.4 points on most pages (median). Ten pages took about 30 seconds on the emulator, with up to 285 MB of memory.
+
+Printing the scan with and without text gave the same print data to the byte, from the simulated printer. JPEG images, and a PDF saved with **Searchable text** off, were the same files as from 1.0.2, byte for byte.
+
+**What goes over the network.** Android's own counters for the app did not change by one byte while ten pages were read and saved. The APK has no part that reports its use. Two things that show up in Android's counters for the app are older than 1.5.0 and were the same in 1.0.2:
+
+- About 2.9 MB received at the first start. This is the font "Noto Color Emoji Compat", which AndroidX (`EmojiCompatInitializer`) has Play services fetch.
+- About 180 KB sent by the search for the printer.
+
+The emulator's `-tcpdump` misses the Wi-Fi traffic of the apps. Use `dumpsys netstats detail` instead.
+
+These pages are cleaner than real scans, so real ones will do worse.

@@ -18,13 +18,19 @@ import com.l4150print.app.document.RecentFile
 import com.l4150print.app.document.StoredFile
 import com.l4150print.app.scan.JPEG
 import com.l4150print.app.scan.PDF
+import com.l4150print.app.scan.ReadPages
+import com.l4150print.app.scan.Reading
 import com.l4150print.app.scan.ScanExport
 import com.l4150print.app.scan.ScanPage
 import com.l4150print.core.scan.Crop
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -58,15 +64,26 @@ class ScanViewModel(app: Application, private val saved: SavedStateHandle) : And
     val save = _save.asStateFlow()
 
     /** Whether a file is being made at the moment. */
+    private var work: Job? = null
     private val _working = MutableStateFlow(false)
     val working = _working.asStateFlow()
+
+    /** How far the reading of the pages is while a file waits for it. */
+    private val _reading = MutableStateFlow<Reading?>(null)
+    val reading = _reading.asStateFlow()
+
+    /** How many pages of the last PDF have no text because they could not be read. */
+    private val _unread = MutableStateFlow(0)
+    val unread = _unread.asStateFlow()
 
     private val _toShare = MutableStateFlow<Shared?>(null)
     val toShare = _toShare.asStateFlow()
 
     init {
-        // What was saved no longer matches once the pages change.
-        viewModelScope.launch { pages.drop(1).collect { _save.value = SaveState.Idle } }
+        // What was saved no longer matches once the pages change, or whether they get text.
+        viewModelScope.launch { pages.drop(1).collect { changed() } }
+        viewModelScope.launch { printApp.settings.settings.map { it.searchable }.distinctUntilChanged().drop(1).collect { changed() } }
+        printApp.reading // begins with pages that are still there from the last time
     }
 
     /** Entering the scan screen from outside. Pages that were saved are done with. */
@@ -102,12 +119,17 @@ class ScanViewModel(app: Application, private val saved: SavedStateHandle) : And
 
     fun rename(name: String) {
         saved["scanName"] = name
+        changed()
+    }
+
+    private fun changed() {
         _save.value = SaveState.Idle
+        _unread.value = 0
     }
 
     fun changeFormat(pdf: Boolean) {
         printApp.settings.change { it.copy(scanAsPdf = pdf) }
-        _save.value = SaveState.Idle
+        changed()
     }
 
     fun storageRefused() {
@@ -117,15 +139,18 @@ class ScanViewModel(app: Application, private val saved: SavedStateHandle) : And
     /** Saves to Downloads/Scans. [inUse] is the document that is open for printing. */
     fun save(inUse: StoredFile?) = work { name, pages ->
         val result = if (asPdf) {
-            val stored = printApp.documents.create("$name.pdf") { pictures.writePdf(pages, it) }
+            val read = read()
+            if (read.pages.isEmpty()) return@work SaveState.Idle // deleted while they were read
+            val stored = printApp.documents.create("$name.pdf") { pictures.writePdf(read.pages, it, read.words) }
             val savedAs = try {
                 export.save("$name.pdf", PDF) { out -> stored.file.inputStream().use { it.copyTo(out) } }
             } catch (e: Exception) {
                 stored.file.delete()
                 throw e
             }
-            val recent = RecentFile(stored.copy(name = savedAs), pages.size, photo = false, scanned = true)
+            val recent = RecentFile(stored.copy(name = savedAs), read.pages.size, photo = false, scanned = true)
             printApp.documents.remember(recent, inUse)
+            _unread.value = read.unread
             SaveState.Saved(listOf(savedAs), recent)
         } else {
             SaveState.Saved(images(name, pages).map { (file, write) -> export.save(file, JPEG, write) }, null)
@@ -135,15 +160,29 @@ class ScanViewModel(app: Application, private val saved: SavedStateHandle) : And
     }
 
     fun share() = keepState { name, pages ->
-        val files = if (asPdf) listOf("$name.pdf" to { out: OutputStream -> pictures.writePdf(pages, out) }) else images(name, pages)
-        _toShare.value = Shared(export.share(files), if (asPdf) PDF else JPEG)
+        if (asPdf) {
+            val read = read()
+            if (read.pages.isEmpty()) return@keepState
+            val file = "$name.pdf" to { out: OutputStream -> pictures.writePdf(read.pages, out, read.words) }
+            _toShare.value = Shared(export.share(listOf(file)), PDF)
+            _unread.value = read.unread
+        } else {
+            _toShare.value = Shared(export.share(images(name, pages)), JPEG)
+        }
     }
 
     fun sharingStarted() {
         _toShare.value = null
     }
 
-    /** Makes a PDF of the pages for the print preview, unless there is one already. */
+    /** Waits for the text of the pages. */
+    private suspend fun read(): ReadPages = try {
+        printApp.reading.finish { _reading.value = it }
+    } finally {
+        _reading.value = null
+    }
+
+    /** Makes a PDF of the pages for the print preview, unless there is one already. Paper needs no text to search. */
     fun print(open: (RecentFile) -> Unit) = keepState { name, pages ->
         val ready = (_save.value as? SaveState.Saved)?.recent?.takeIf { it.stored.file.isFile }
             ?: RecentFile(printApp.documents.create("$name.pdf") { pictures.writePdf(pages, it) }, pages.size, photo = false, scanned = true)
@@ -174,19 +213,32 @@ class ScanViewModel(app: Application, private val saved: SavedStateHandle) : And
             return
         }
         _working.value = true
-        viewModelScope.launch {
-            _save.value = try {
-                withContext(Dispatchers.IO) { action(name, pages.value) }
-            } catch (_: IOException) {
-                SaveState.Failed(R.string.save_failed)
-            } catch (_: SecurityException) {
-                SaveState.Failed(R.string.save_failed)
-            } catch (_: IllegalStateException) { // too many files with the same name
-                SaveState.Failed(R.string.save_failed)
-            } catch (_: OutOfMemoryError) {
-                SaveState.Failed(R.string.scan_no_memory)
+        _unread.value = 0
+        work = viewModelScope.launch {
+            try {
+                _save.value = result(name, action)
+            } finally {
+                _working.value = false
             }
-            _working.value = false
         }
+    }
+
+    /** Leaving the page for saving. A file that still waits for the text is not made: something is to be changed first. */
+    fun stopWaiting() {
+        if (reading.value != null) work?.cancel()
+    }
+
+    private suspend fun result(name: String, action: suspend (String, List<ScanPage>) -> SaveState): SaveState = try {
+        withContext(Dispatchers.IO) { action(name, pages.value) }
+    } catch (e: CancellationException) { // is an IllegalStateException too
+        throw e
+    } catch (_: IOException) {
+        SaveState.Failed(R.string.save_failed)
+    } catch (_: SecurityException) {
+        SaveState.Failed(R.string.save_failed)
+    } catch (_: IllegalStateException) { // too many files with the same name
+        SaveState.Failed(R.string.save_failed)
+    } catch (_: OutOfMemoryError) {
+        SaveState.Failed(R.string.scan_no_memory)
     }
 }

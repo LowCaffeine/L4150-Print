@@ -324,6 +324,9 @@ fun ScanPagesScreen(
 
 private const val NEXT = "next"
 
+/** From here on small print has enough detail for finding its text. */
+private const val TEXT_DPI = 300
+
 @get:StringRes
 val ScanColour.label: Int
     get() = when (this) {
@@ -348,6 +351,11 @@ fun ScanOptions(settings: Settings, onSettings: ((Settings) -> Settings) -> Unit
         Text(stringResource(R.string.slow_scan), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Value(stringResource(R.string.size), stringResource(R.string.a4), Modifier.heightIn(min = 44.dp))
+    Toggle(stringResource(R.string.searchable), settings.searchable) { on -> onSettings { it.copy(searchable = on) } }
+    Text(
+        stringResource(if (settings.searchable && settings.scanDpi < TEXT_DPI) R.string.searchable_dpi else R.string.searchable_note),
+        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

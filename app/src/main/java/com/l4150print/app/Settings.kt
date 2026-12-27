@@ -36,9 +36,13 @@ data class Settings(
     val scanColour: ScanColour = ScanColour.AUTO,
     val scanDpi: Int = SCAN_RESOLUTIONS.first(),
     val scanAsPdf: Boolean = true,
+    val searchable: Boolean = true,
 ) {
     /** Measured on the L4150: in colour, a page takes 115 seconds at 400 and 600 dpi, but 28 at 300. */
     val slowScan get() = scanDpi > 300 && (scanColour == ScanColour.AUTO || scanColour == ScanColour.COLOUR)
+
+    /** Whether scanned pages are read for their text. Pictures cannot hold any. */
+    val readsText get() = searchable && scanAsPdf
 }
 
 class SettingsStore(private val context: Context) {
@@ -54,6 +58,7 @@ class SettingsStore(private val context: Context) {
             read("scanColour", ScanColour.AUTO),
             prefs.getInt("scanDpi", 0).takeIf { it in SCAN_RESOLUTIONS } ?: SCAN_RESOLUTIONS.first(),
             prefs.getBoolean("scanAsPdf", true),
+            prefs.getBoolean("searchable", true),
         ),
     )
     val settings = _settings.asStateFlow()
@@ -74,6 +79,7 @@ class SettingsStore(private val context: Context) {
             .putString("scanColour", new.scanColour.name)
             .putInt("scanDpi", new.scanDpi)
             .putBoolean("scanAsPdf", new.scanAsPdf)
+            .putBoolean("searchable", new.searchable)
             .apply()
         // Tells Android too, so the window has the right colour from the first moment.
         if (new.appearance != old.appearance && Build.VERSION.SDK_INT >= 31) {

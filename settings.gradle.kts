@@ -20,7 +20,17 @@ dependencyResolutionManagement {
             }
             filter { includeGroup("pdfium-binaries") }
         }
+        exclusiveContent {
+            // The models that read text, see ocr/build.gradle.kts.
+            forRepository {
+                ivy("https://huggingface.co/PaddlePaddle") {
+                    patternLayout { artifact("[artifact]/resolve/[revision]/inference.[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeGroup("PaddlePaddle") }
+        }
     }
 }
 rootProject.name = "L4150Print"
-include(":core", ":app")
+include(":core", ":ocr", ":app")

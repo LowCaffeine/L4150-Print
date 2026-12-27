@@ -14,6 +14,10 @@ This is an independent project. It is not made, endorsed or supported by Epson. 
 |---|---|---|
 | ![Grid of scanned pages with a place to scan the next one](docs/images/scan-pages.png) | ![Cropping a scanned page with a frame](docs/images/scan-crop.png) | ![Settings screen in the dark theme](docs/images/settings-dark.png) |
 
+| Scan options | Selecting text in a saved scan |
+|---|---|
+| ![Scan page with colour, resolution and the switch for searchable text](docs/images/scan-options.png) | ![A saved scan opened in Google Drive, with a paragraph selected and highlighted in blue](docs/images/searchable-text.png) |
+
 The pages in the screenshots are sample documents, and the printer in them is a simulated one.
 
 ## Features
@@ -29,6 +33,7 @@ The pages in the screenshots are sample documents, and the printer in them is a 
 **Scan**
 
 - Several pages into one PDF, or one JPEG image per page, at 200, 300, 400 or 600 dpi.
+- Searchable PDFs in English, Arabic and other languages with Latin letters: the text on each page is read on the phone and laid invisibly over the picture, so that it can be searched and copied.
 - Automatic colour detection, or colour, greyscale, black and white.
 - Rotate, crop, rescan, delete and reorder pages.
 - Saves to `Downloads/Scans`, shares or prints.
@@ -39,13 +44,13 @@ The pages in the screenshots are sample documents, and the printer in them is a 
 - Shows Ready, Printing, Busy, Out of paper, Offline and other problems.
 - Light, dark or following the system.
 
-The app sends nothing to the internet and collects no data. It only talks to the printer on your own network.
+The app only talks to the printer on your own network and collects no data. Your pages and their text never leave the phone. When the app starts for the first time, Google Play services may download a font for emoji (about 3 MB) for it.
 
 ## Install
 
 You need a phone or tablet with Android 8.0 or later, on the same Wi-Fi network as an Epson L4150.
 
-1. On the device, open the [Releases page](https://github.com/LowCaffeine/L4150-Print/releases) and download `L4150-Print-v1.0.2.apk`.
+1. On the device, open the [Releases page](https://github.com/LowCaffeine/L4150-Print/releases) and download `L4150-Print-v1.5.0.apk`.
 2. Open the file. If Android asks, allow your browser or file app to install unknown apps. On Samsung devices, Auto Blocker (Settings > Security and privacy) has to be off during the install.
 3. Open **L4150 Print**. If Android asks, allow it to find devices on your network.
 4. Tap your printer in the list, or type its IP address.
@@ -57,6 +62,8 @@ You need a phone or tablet with Android 8.0 or later, on the same Wi-Fi network 
 **Double sided:** the printer prints one side only. The app prints pages 1, 3, 5 and so on, then asks you to turn the stack over and prints the other sides after you tap **Done**. The prompt stays even if the app is closed meanwhile. With an odd number of pages the last sheet gets a blank back, so the whole stack goes back in and every sheet ends up in the tray. Reverse order is switched off, because the stack has to go back in its original order.
 
 **Scan:** tap **Scan**, put a page on the glass and tap **Scan page 1**. Swap the paper and go on, then tap **Finish** to name the file and save, share or print it. Every page is stored on the device as soon as it is scanned, so an unfinished scan is still there after the app is closed. A failed or cancelled scan leaves the other pages as they are.
+
+**Searchable text** is on by default and applies to PDFs, not to JPEG images. Pages are read in the background while you place the next one. If you save before that is done, the app shows "Reading page 3 of 5" and saves the file when it is ready. Going back meanwhile stops the save. If a page cannot be read, the PDF is saved all the same and the app says which part of it has no text. 200 dpi is enough for normal print. For small print, choose 300 dpi.
 
 With colour on Auto, a page without colour is saved in greyscale. The scanner makes a colour scan either way, so choosing Greyscale is faster. Measured times for one A4 page:
 
@@ -77,7 +84,9 @@ With colour on Auto, a page without colour is saved in greyscale. The scanner ma
 - After a paper jam the job goes on without the jammed page. The app says that a page may be missing.
 - Draft is not in Epson's list for plain paper on this printer, so it may look the same as Normal.
 - PDFs with a password cannot be opened. Filled-in PDF form fields print only on Android 15 or later.
-- Scans have no searchable text (no OCR), and pages are always scanned as A4. Crop them afterwards.
+- Searchable text works for printed text in Latin and Arabic letters. Clear handwriting mostly works, with some wrong words. Greek words come out wrong, formulas and chemical equations only partly right, and brackets in Arabic text are often left out. A page has to be upright to be read, so turn it in the app if needed. The picture of the page is never affected.
+- The PDF viewer in Samsung's My Files scrambles Arabic text when it is copied. Google Drive copies the same PDF correctly.
+- Pages are always scanned as A4. Crop them afterwards.
 - The scanner needs up to 4 seconds after a page before it takes the next one. The app waits for it.
 - The printer is only found again in networks of up to 510 addresses around the device. Home networks usually have 254.
 - The app keeps copies of the last 8 files for the Recent list. Clear removes them.
@@ -108,7 +117,9 @@ To install it with USB debugging on:
 .\gradlew.bat :core:test
 ```
 
-No paper is used. The main test decodes print files made by Epson's own Linux driver, encodes them again and requires the same bytes. To compare more driver files, set `ESCPR_PRN_DIR` to a folder of `.prn` files first.
+No paper is used. With a device or an emulator with Android 15 or later connected, `:app:connectedDebugAndroidTest` also reads drawn pages with the real text reader and searches the PDFs made from them. It installs a debug version of the app, which is removed again afterwards together with its settings and unfinished scans, so do not run it on the phone you scan with.
+
+The main test decodes print files made by Epson's own Linux driver, encodes them again and requires the same bytes. To compare more driver files, set `ESCPR_PRN_DIR` to a folder of `.prn` files first.
 
 To test the scanner without the app (no paper or ink, no picture is kept), put in your printer's address:
 
@@ -124,6 +135,7 @@ To test on the printer, print the test page from the app's settings (1 sheet). [
 | Folder | Contents |
 |---|---|
 | `core` | Print data encoder, network sender, scanner client and PDF writer. Plain Kotlin, tested on the PC. |
+| `ocr` | Finds the text on a page. The only part that uses PaddleOCR, so that another engine can replace it. Its models are downloaded during the build. |
 | `app` | The Android app (Jetpack Compose). |
 | `docs` | Measurements of the printer and scanner, and a test file. |
 
@@ -138,6 +150,8 @@ The APK contains the following. The full texts are in [app/src/main/assets](app/
 | This app | [GPL version 3](app/src/main/assets/licenses/GPL-3.0.txt) |
 | [PDFium](https://pdfium.googlesource.com/pdfium/), build 8230 from [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries), and the libraries in it, such as Abseil, Anti-Grain Geometry, Brotli, FreeType, HarfBuzz, ICU, Little CMS, libjpeg-turbo, OpenJPEG and zlib | [Several](app/src/main/assets/licenses/PDFium.txt) |
 | [PdfiumAndroidKt](https://github.com/johngray1965/PdfiumAndroidKt) 2.0.3, with its PDFium replaced and, in the 32-bit versions, one function call redirected (see `PdfiumLibraries` in [app/build.gradle.kts](app/build.gradle.kts)) | [Apache License 2.0](app/src/main/assets/licenses/PdfiumAndroidKt.txt) |
+| The models PP-OCRv6 and PP-OCRv5 (Arabic) from [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) | [Apache License 2.0](app/src/main/assets/licenses/PaddleOCR.txt) |
+| [ONNX Runtime](https://github.com/microsoft/onnxruntime) 1.23.2 and the libraries in it, such as Eigen, Abseil and Protocol Buffers | [MIT License and others](app/src/main/assets/licenses/ONNX-Runtime.txt) |
 | AndroidX, Jetpack Compose, Kotlin, kotlinx.coroutines, kotlinx.serialization, Guava and annotation libraries | [Apache License 2.0](app/src/main/assets/licenses/Apache-2.0.txt) |
 | [Figtree](https://github.com/erikdkennedy/figtree) font, Copyright 2022 The Figtree Project Authors | [SIL Open Font License 1.1](app/src/main/assets/Figtree-OFL.txt) |
 

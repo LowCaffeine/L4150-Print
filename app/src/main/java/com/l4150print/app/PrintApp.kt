@@ -14,9 +14,11 @@ import com.l4150print.app.print.PrintController
 import com.l4150print.app.print.PrintService
 import com.l4150print.app.print.PrintState
 import com.l4150print.app.printer.PrinterStore
+import com.l4150print.app.scan.PageReading
 import com.l4150print.app.scan.ScanController
 import com.l4150print.app.scan.ScanPictures
 import com.l4150print.app.scan.ScanStore
+import com.l4150print.ocr.textReader
 
 class PrintApp : Application() {
     val settings by lazy { SettingsStore(this) }
@@ -25,6 +27,7 @@ class PrintApp : Application() {
     val controller: PrintController by lazy { PrintController(this, printers, settings, documents) }
     val scans by lazy { ScanStore(this) }
     val scanPictures by lazy { ScanPictures() }
+    val reading by lazy { PageReading(scans, settings, scanPictures, textReader(this)) }
     val scanner by lazy {
         ScanController(this, printers, settings, scans, scanPictures) { controller.state.value is PrintState.Printing }
     }

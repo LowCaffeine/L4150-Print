@@ -145,7 +145,8 @@ private fun Screens(model: MainViewModel, scans: ScanViewModel, state: PrintStat
             Screen.SETUP -> model.leaveSetup()
             Screen.LICENCES -> model.show(Screen.SETTINGS)
             Screen.JOB -> model.leaveJobPage()
-            Screen.SCAN_PAGE, Screen.SCAN_SAVE -> model.show(Screen.SCAN)
+            Screen.SCAN_PAGE -> model.show(Screen.SCAN)
+            Screen.SCAN_SAVE -> { scans.stopWaiting(); model.show(Screen.SCAN) }
             else -> model.show(Screen.HOME)
         }
     }
@@ -271,6 +272,8 @@ private fun ScanScreens(model: MainViewModel, scans: ScanViewModel, screen: Scre
             val name by scans.name.collectAsStateWithLifecycle()
             val save by scans.save.collectAsStateWithLifecycle()
             val working by scans.working.collectAsStateWithLifecycle()
+            val reading by scans.reading.collectAsStateWithLifecycle()
+            val unread by scans.unread.collectAsStateWithLifecycle()
             val toShare by scans.toShare.collectAsStateWithLifecycle()
             val whenStorable = rememberPermissionGate(STORAGE_PERMISSION, scans::storageRefused)
             val context = LocalContext.current
@@ -278,7 +281,7 @@ private fun ScanScreens(model: MainViewModel, scans: ScanViewModel, screen: Scre
                 toShare?.let { scans.sharingStarted(); context.share(it) }
             }
             ScanSaveScreen(
-                name, settings.scanAsPdf, pages.size, save, working,
+                name, settings.scanAsPdf, pages.size, save, working, reading, unread,
                 onName = scans::rename,
                 onFormat = scans::changeFormat,
                 onSave = { whenStorable { scans.save(model.openFile) } },

@@ -8,6 +8,7 @@
  */
 package com.l4150print.core.scan
 
+import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.Locale
@@ -17,11 +18,16 @@ import java.util.zip.DeflaterOutputStream
 /**
  * Writes a PDF with one picture per page, straight to [out], so the size of the file does not matter
  * for memory. Pictures keep their JPEG data, which avoids a second loss of quality.
+ *
+ * Words given with a page lie invisibly over the picture, so that they can be searched and copied. They are
+ * measured on the picture as it is stored, before the page is turned. Without words nothing is added.
  */
 class PdfWriter(out: OutputStream) : AutoCloseable {
     private val out = Counting(out)
     private val offsets = mutableListOf<Long>() // of object 1, 2, 3 ...
     private val pages = mutableListOf<Int>()
+    private val font = InvisibleFont()
+    private var fontNumber: Int? = null // the object with the font, written at the end
 
     init {
         // The second line marks the file as binary for programs that look at it.
@@ -30,37 +36,34 @@ class PdfWriter(out: OutputStream) : AutoCloseable {
     }
 
     /** Adds a page the size of the picture at [dpi]. [quarterTurns] turns it clockwise. */
-    fun addJpeg(jpeg: InputStream, info: JpegInfo, dpi: Int, quarterTurns: Int = 0) {
+    fun addJpeg(jpeg: InputStream, info: JpegInfo, dpi: Int, quarterTurns: Int = 0, words: List<Word> = emptyList()) {
         val space = when (info.channels) {
             1 -> "/DeviceGray"
             3 -> "/DeviceRGB"
             else -> throw IllegalArgumentException("${info.channels} colour channels")
         }
-        addPage(info.width, info.height, dpi, quarterTurns, "/ColorSpace $space /BitsPerComponent 8 /Filter /DCTDecode") {
+        addPage(info.width, info.height, dpi, quarterTurns, words, "/ColorSpace $space /BitsPerComponent 8 /Filter /DCTDecode") {
             jpeg.copyTo(it)
         }
     }
 
     /** Adds a black and white page. [row] fills one packed row at a time, with a 1 for white. */
-    fun addMono(width: Int, height: Int, dpi: Int, quarterTurns: Int = 0, row: (Int, ByteArray) -> Unit) =
-        addPage(width, height, dpi, quarterTurns, "/ColorSpace /DeviceGray /BitsPerComponent 1 /Filter /FlateDecode") { target ->
-            val deflater = Deflater(Deflater.BEST_COMPRESSION)
-            try {
-                val packed = DeflaterOutputStream(target, deflater)
-                val bytes = ByteArray((width + 7) / 8)
-                for (y in 0 until height) {
-                    row(y, bytes)
-                    packed.write(bytes)
-                }
-                packed.finish()
-            } finally {
-                deflater.end()
+    fun addMono(
+        width: Int, height: Int, dpi: Int, quarterTurns: Int = 0, words: List<Word> = emptyList(), row: (Int, ByteArray) -> Unit,
+    ) = addPage(width, height, dpi, quarterTurns, words, "/ColorSpace /DeviceGray /BitsPerComponent 1 /Filter /FlateDecode") { target ->
+        deflate(target) { packed ->
+            val bytes = ByteArray((width + 7) / 8)
+            for (y in 0 until height) {
+                row(y, bytes)
+                packed.write(bytes)
             }
         }
+    }
 
     /** Writes the end of the file. Without this it is no PDF. */
     override fun close() {
         out.use {
+            fontNumber?.let(::writeFont)
             write(1, "<< /Type /Catalog /Pages 2 0 R >>")
             write(2, "<< /Type /Pages /Count ${pages.size} /Kids [${pages.joinToString(" ") { "$it 0 R" }}] >>")
             val table = out.count
@@ -72,7 +75,7 @@ class PdfWriter(out: OutputStream) : AutoCloseable {
         }
     }
 
-    private fun addPage(width: Int, height: Int, dpi: Int, quarterTurns: Int, format: String, data: (OutputStream) -> Unit) {
+    private fun addPage(width: Int, height: Int, dpi: Int, quarterTurns: Int, words: List<Word>, format: String, data: (OutputStream) -> Unit) {
         val image = begin()
         val length = image + 1
         text("<< /Type /XObject /Subtype /Image /Width $width /Height $height $format /Length $length 0 R >>\nstream\n")
@@ -84,14 +87,68 @@ class PdfWriter(out: OutputStream) : AutoCloseable {
         text("$size\nendobj\n")
 
         val content = "q ${points(width, dpi)} 0 0 ${points(height, dpi)} 0 0 cm /I Do Q"
-        val contents = begin()
-        text("<< /Length ${content.length} >>\nstream\n$content\nendstream\nendobj\n")
+        val layer = font.layer(words, height, dpi)
+        val fonts = if (layer.isEmpty()) "" else " /Font << /F ${fontNumber ?: reserve().also { fontNumber = it }} 0 R >>"
+        val contents = if (layer.isEmpty()) {
+            begin().also { text("<< /Length ${content.length} >>\nstream\n$content\nendstream\nendobj\n") }
+        } else {
+            packed("$content\n$layer".toByteArray(Charsets.US_ASCII))
+        }
         val page = begin()
         text(
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${points(width, dpi)} ${points(height, dpi)}] " +
-                "/Rotate ${quarterTurns.mod(4) * 90} /Resources << /XObject << /I $image 0 R >> >> /Contents $contents 0 R >>\nendobj\n",
+                "/Rotate ${quarterTurns.mod(4) * 90} /Resources << /XObject << /I $image 0 R >>$fonts >> /Contents $contents 0 R >>\nendobj\n",
         )
         pages += page
+    }
+
+    private fun writeFont(number: Int) {
+        val shapes = font.trueType()
+        val file = packed(shapes, "/Length1 ${shapes.size} ")
+        val meaning = packed(font.toUnicode())
+        val map = packed(font.shapes())
+        val above = InvisibleFont.UNITS - InvisibleFont.DESCENT
+        val description = reserve()
+        write(
+            description,
+            "<< /Type /FontDescriptor /FontName /$FONT /Flags 4 /FontBBox [0 -${InvisibleFont.DESCENT} ${InvisibleFont.WIDTH} $above] " +
+                "/ItalicAngle 0 /Ascent $above /Descent -${InvisibleFont.DESCENT} /CapHeight $above /StemV 80 /FontFile2 $file 0 R >>",
+        )
+        val characters = reserve()
+        write(
+            characters,
+            "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /$FONT /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> " +
+                "/FontDescriptor $description 0 R /DW ${InvisibleFont.WIDTH} /CIDToGIDMap $map 0 R >>",
+        )
+        write(
+            number,
+            "<< /Type /Font /Subtype /Type0 /BaseFont /$FONT /Encoding /Identity-H /DescendantFonts [$characters 0 R] /ToUnicode $meaning 0 R >>",
+        )
+    }
+
+    /** Writes a compressed stream and returns its number. */
+    private fun packed(data: ByteArray, entries: String = ""): Int {
+        val bytes = ByteArrayOutputStream().also { target -> deflate(target) { it.write(data) } }.toByteArray()
+        val number = begin()
+        text("<< $entries/Length ${bytes.size} /Filter /FlateDecode >>\nstream\n")
+        out.write(bytes)
+        text("\nendstream\nendobj\n")
+        return number
+    }
+
+    private fun deflate(target: OutputStream, write: (OutputStream) -> Unit) {
+        val deflater = Deflater(Deflater.BEST_COMPRESSION)
+        try {
+            DeflaterOutputStream(target, deflater).also(write).finish()
+        } finally {
+            deflater.end()
+        }
+    }
+
+    /** The number of an object that is written later. */
+    private fun reserve(): Int {
+        offsets += 0L
+        return offsets.size
     }
 
     private fun begin(number: Int = offsets.size + 1): Int {
@@ -126,5 +183,10 @@ class PdfWriter(out: OutputStream) : AutoCloseable {
 
         override fun flush() = target.flush()
         override fun close() = target.close()
+    }
+
+    private companion object {
+        /** Six capitals mark a font that has only the characters used in the file. */
+        const val FONT = "AAAAAA+Invisible"
     }
 }

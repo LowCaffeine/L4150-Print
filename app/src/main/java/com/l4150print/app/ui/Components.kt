@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -38,6 +39,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -279,6 +281,20 @@ fun Link(label: Int, value: Int, onClick: () -> Unit) = Value(
     stringResource(label), stringResource(R.string.with_chevron, stringResource(value)),
     Modifier.clickable(role = Role.Button, onClick = onClick).heightIn(min = 44.dp),
 )
+
+/** A label with a switch at the end of the row. */
+@Composable
+fun Toggle(label: String, on: Boolean, onChange: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).heightIn(min = 44.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Text(
+        label, Modifier.weight(1f),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Switch(on, onCheckedChange = null)
+}
 
 /** A row that opens a menu of [choices]. */
 @Composable

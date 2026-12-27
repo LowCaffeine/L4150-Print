@@ -14,7 +14,10 @@ kotlin {
 }
 
 dependencies {
+    implementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.junit)
+    // Reads the PDFs that the app wrote.
+    testImplementation(libs.pdfbox)
 }
 
 tasks.test {
