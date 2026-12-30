@@ -8,6 +8,7 @@
  */
 package com.l4150print.core
 
+import com.l4150print.core.escpr.PageLayout
 import com.l4150print.core.pages.PageChoice
 import com.l4150print.core.pages.PageFit
 import com.l4150print.core.pages.PageRanges
@@ -66,6 +67,22 @@ class PageSelectionTest {
 }
 
 class PageFitTest {
+    @Test fun pagesLargerThanThePaperAreFittedInsteadOfCut() {
+        val a4 = PageLayout.A4
+        for ((w, h) in listOf(612 to 792, 842 to 1191, 1191 to 842, 1920 to 1080)) { // Letter, A3, A3 on its side, a slide
+            assertEquals(PageFit.of(w, h, a4.printWidth, a4.printHeight), PageFit.actual(w, h, a4))
+        }
+        for ((w, h) in listOf(596 to 842, 420 to 595)) assertEquals(5f, PageFit.actual(w, h, a4).scale, 0f) // A4 rounded up, A5
+    }
+
+    @Test fun a4KeepsItsRealSize() {
+        val fit = PageFit.actual(595, 842, PageLayout.A4)
+        assertEquals(5f, fit.scale, 0f) // 360 dpi / 72
+        assertEquals(-41.5f, fit.offsetX, 0f) // the paper's edge is 42 pixels outside the printable area
+        assertEquals(-42.5f, fit.offsetY, 0f)
+        assertTrue(PageFit.actual(842, 595, PageLayout.A4).turned)
+    }
+
     @Test fun a4FillsTheWidth() {
         val fit = PageFit.of(595, 842, 2892, 4125)
         assertFalse(fit.turned)

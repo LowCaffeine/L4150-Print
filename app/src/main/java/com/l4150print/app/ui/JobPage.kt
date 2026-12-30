@@ -19,6 +19,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -40,17 +44,21 @@ fun JobPage(state: PrintState, onCancel: () -> Unit, onLeave: () -> Unit) {
             onLeave()
         }
     }
+    // A result keeps the heading of what was running.
+    var title by rememberSaveable { mutableIntStateOf(R.string.job_printing) }
+    (state as? PrintState.Printing)?.let { title = it.job.title }
     NarrowPage(
         bottom = {
             if (state is PrintState.Printing) {
                 CancelButton(state, onCancel)
-                SecondButton(stringResource(R.string.leave_job_page), onClick = onLeave)
+                val leave = if (state.job.task == null) R.string.leave_job_page else R.string.maintenance_leave
+                SecondButton(stringResource(leave), onClick = onLeave)
             } else {
                 MainButton(stringResource(R.string.done), state !is PrintState.TurnOver, onLeave)
             }
         },
     ) {
-        TitleBar(stringResource((state as? PrintState.Printing)?.job?.title ?: R.string.job_printing), onLeave)
+        TitleBar(stringResource(title), onLeave)
         when (state) {
             is PrintState.Printing -> Card { JobDetails(state) }
             else -> JobCards(state)
@@ -62,7 +70,7 @@ fun JobPage(state: PrintState, onCancel: () -> Unit, onLeave: () -> Unit) {
 @Composable
 fun JobStrip(state: PrintState.Printing, onClick: () -> Unit) {
     val colours = MaterialTheme.colorScheme
-    val percent = state.progress?.percent
+    val percent = state.progress?.percent.takeIf { state.job.task == null }
     Surface(color = colours.secondaryContainer, contentColor = colours.onSecondaryContainer) {
         Column(
             Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(20.dp, 12.dp),

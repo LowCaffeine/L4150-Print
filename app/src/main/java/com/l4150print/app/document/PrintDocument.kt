@@ -17,6 +17,7 @@ import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.pdf.PdfRenderer
 import android.media.ExifInterface
@@ -25,12 +26,15 @@ import android.os.ParcelFileDescriptor
 import androidx.annotation.RequiresApi
 import com.l4150print.core.escpr.PageLayout
 import com.l4150print.core.pages.PageFit
+import com.l4150print.core.pages.SheetGrid
 import io.legere.pdfiumandroid.PdfDocument
 import io.legere.pdfiumandroid.PdfPage
 import io.legere.pdfiumandroid.PdfiumCore
 import io.legere.pdfiumandroid.api.PdfPasswordException
 import java.io.File
 import java.io.IOException
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -49,11 +53,18 @@ abstract class PrintDocument : AutoCloseable {
     /** Draws a page onto [target]. [matrix] scales and moves the units of [size] to pixels; it never rotates. */
     protected abstract fun draw(index: Int, target: Bitmap, matrix: Matrix)
 
-    /** Draws the rows from [top] of the printable area, as they go to the printer, onto [target]. */
+    /**
+     * Draws the rows from [top] of the printable area, as they go to the printer, onto [target]. With
+     * [actualSize] a PDF page keeps its real size instead of being fitted into the printable area.
+     */
     @Synchronized
-    fun drawBand(index: Int, top: Int, target: Bitmap, layout: PageLayout) {
+    fun drawBand(index: Int, top: Int, target: Bitmap, layout: PageLayout, actualSize: Boolean = false) {
         val (width, height) = size(index)
-        val fit = PageFit.of(width, height, layout.printWidth, layout.printHeight)
+        val fit = if (actualSize) PageFit.actual(width, height, layout) else PageFit.of(width, height, layout.printWidth, layout.printHeight)
+        drawFitted(index, fit, top, target)
+    }
+
+    private fun drawFitted(index: Int, fit: PageFit, top: Int, target: Bitmap) {
         if (!fit.turned) {
             target.eraseColor(Color.WHITE)
             draw(index, target, fit.matrix(fit.offsetX, fit.offsetY - top))
@@ -72,6 +83,69 @@ abstract class PrintDocument : AutoCloseable {
     }
 
     private var strip: Bitmap? = null
+
+    /** Like [drawBand], for the [pages] (from 0) that share one side as [grid] says. */
+    @Synchronized
+    fun drawGroupBand(pages: List<Int>, grid: SheetGrid, top: Int, target: Bitmap, layout: PageLayout) {
+        target.eraseColor(Color.WHITE)
+        pages.forEachIndexed { cell, index ->
+            val (width, height) = size(index)
+            val fit = grid.onPaper(cell, width, height, layout.printWidth, layout.printHeight)
+            val w = (if (fit.turned) height else width) * fit.scale
+            val h = (if (fit.turned) width else height) * fit.scale
+            // A turned fit counts its offset from the right edge.
+            val left = if (fit.turned) layout.printWidth - fit.offsetX - w else fit.offsetX
+            val area = Rect(floor(left).toInt(), floor(fit.offsetY - top).toInt(), ceil(left + w).toInt(), ceil(fit.offsetY - top + h).toInt())
+            if (area.intersect(0, 0, target.width, target.height)) {
+                copy(part(target.width, target.height).also { drawFitted(index, fit, top, it) }, area, target)
+            }
+        }
+    }
+
+    private var part: Bitmap? = null
+
+    /**
+     * PDFium fills the whole bitmap that it draws on, so each page of a group is drawn on a bitmap of its own
+     * first, and only its own [area] is copied over.
+     */
+    private fun part(width: Int, height: Int) = part?.takeIf { it.width == width && it.height == height }
+        ?: Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { part = it }
+
+    private fun copy(from: Bitmap, area: Rect, to: Bitmap) = Canvas(to).drawBitmap(from, area, area, null)
+
+    /** Whether a page (from 0) is wider than tall. False for a page that cannot be read. */
+    @Synchronized
+    fun isWide(index: Int): Boolean = try {
+        size(index).let { it.first > it.second }
+    } catch (_: RuntimeException) {
+        false
+    }
+
+    /** Like [drawSheet], for the [pages] (from 0) that share one side as [grid] says. */
+    @Synchronized
+    fun drawGroupSheet(pages: List<Int>, grid: SheetGrid, longSide: Int, layout: PageLayout = PageLayout.A4): Bitmap {
+        val scale = longSide.toFloat() / layout.paperHeight
+        val shortSide = (layout.paperWidth * scale).roundToInt()
+        val sheet = Bitmap.createBitmap(
+            if (grid.landscape) longSide else shortSide,
+            if (grid.landscape) shortSide else longSide,
+            Bitmap.Config.ARGB_8888,
+        )
+        sheet.eraseColor(Color.WHITE)
+        pages.forEachIndexed { cell, index ->
+            val (width, height) = size(index)
+            val fit = grid.onSheet(cell, width, height, layout.printWidth, layout.printHeight)
+            val matrix = fit.matrix(fit.offsetX, fit.offsetY)
+            matrix.postTranslate(layout.leftMargin.toFloat(), layout.topMargin.toFloat())
+            matrix.postScale(scale, scale)
+            val bounds = RectF(0f, 0f, width.toFloat(), height.toFloat()).also(matrix::mapRect)
+            val area = Rect().also(bounds::roundOut)
+            if (area.intersect(0, 0, sheet.width, sheet.height)) {
+                copy(part(sheet.width, sheet.height).also { it.eraseColor(Color.WHITE); draw(index, it, matrix) }, area, sheet)
+            }
+        }
+        return sheet
+    }
 
     /**
      * A picture of the sheet with its margins, as it will print but the right way up: a page that is

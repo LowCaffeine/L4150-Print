@@ -55,10 +55,11 @@ import com.l4150print.app.print.JobInfo
 import com.l4150print.app.print.PrintState
 import com.l4150print.app.print.Side
 import com.l4150print.app.print.jobTexts
+import com.l4150print.app.print.title
 
 /** The slim bar at the right edge that fills from the bottom while a job runs. */
 @Composable
-fun Rail(percent: Int, onClick: () -> Unit) {
+fun Rail(percent: Int?, onClick: () -> Unit) {
     val colours = MaterialTheme.colorScheme
     val description = stringResource(R.string.show_drawer)
     Column(
@@ -69,6 +70,7 @@ fun Rail(percent: Int, onClick: () -> Unit) {
             .semantics { contentDescription = description },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (percent == null) return@Column // nothing to measure: the bar is only there to open the drawer
         val label = @Composable { colour: Color ->
             Text(
                 stringResource(R.string.percent, percent),
@@ -144,17 +146,20 @@ private fun DrawerContent(state: PrintState.Printing, onHide: () -> Unit, onCanc
 
 @get:StringRes
 val JobInfo.title: Int
-    get() = when (side) {
+    get() = task?.title ?: when (side) {
         null -> R.string.job_printing
         Side.FRONT -> R.string.job_fronts
         Side.BACK -> R.string.job_backs
     }
 
 @Composable
-fun CancelButton(state: PrintState.Printing, onCancel: () -> Unit) = SecondButton(
-    stringResource(if (state.cancelling) R.string.cancelling else R.string.cancel_print),
-    enabled = !state.cancelling, danger = true, onClick = onCancel,
-)
+fun CancelButton(state: PrintState.Printing, onCancel: () -> Unit) {
+    if (state.job.task != null) return // a maintenance command cannot be taken back
+    SecondButton(
+        stringResource(if (state.cancelling) R.string.cancelling else R.string.cancel_print),
+        enabled = !state.cancelling, danger = true, onClick = onCancel,
+    )
+}
 
 /** How far the job is, what it prints, and what needs saying about it. */
 @Composable
@@ -162,6 +167,13 @@ fun JobDetails(state: PrintState.Printing) {
     val colours = MaterialTheme.colorScheme
     val progress = state.progress
     val job = state.job
+    if (job.task != null) {
+        // The printer says nothing about how far it is, and there are no pages or options to show.
+        val texts = jobTexts(LocalContext.current, state)
+        Bar(null)
+        if (progress?.condition?.problem == true) StateCard(texts.title, texts.detail, CardKind.ERROR) else Hint(texts.title, texts.detail)
+        return
+    }
     if (progress != null) {
         Text(
             stringResource(R.string.percent, progress.percent),

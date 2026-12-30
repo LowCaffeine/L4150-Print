@@ -10,6 +10,7 @@ package com.l4150print.app.print
 
 import android.content.Context
 import androidx.annotation.StringRes
+import com.l4150print.core.pages.SheetGrid
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -18,7 +19,9 @@ import org.json.JSONObject
 data class SecondPass(
     val file: String,
     val job: JobInfo,
-    val backs: List<Int?>,
+    /** The page numbers on each back, none for an empty side. */
+    val backs: List<List<Int>>,
+    val grid: SheetGrid = SheetGrid.SINGLE,
     val missing: Boolean = false,
 ) {
     fun turnOver(@StringRes problem: Int? = null) = PrintState.TurnOver(backs.size, missing, problem)
@@ -36,7 +39,9 @@ class SavedSecondPass(context: Context) {
             JSONObject()
                 .put("file", it.file).put("name", it.job.name)
                 .put("mono", it.job.mono).put("draft", it.job.draft).put("copies", it.job.copies)
-                .put("backs", JSONArray(it.backs.map { page -> page ?: EMPTY }))
+                // A side of one page is saved as its number, as before pages could share a side.
+                .put("backs", JSONArray(it.backs.map { side -> if (side.size > 1) JSONArray(side) else side.firstOrNull() ?: EMPTY }))
+                .put("perSheet", it.grid.perSheet).put("landscape", it.grid.landscape)
                 .put("missing", it.missing)
         }
         prefs.edit().putString("pass", json?.toString()).apply()
@@ -49,7 +54,11 @@ class SavedSecondPass(context: Context) {
                 json.getString("file"),
                 JobInfo(json.getString("name"), json.getBoolean("mono"), json.getBoolean("draft"), json.getInt("copies"), Side.BACK),
                 // Version 0.4 left out an empty last back, and saved the number of sheets instead.
-                (0 until maxOf(backs.length(), json.optInt("sheets"))).map { i -> backs.optInt(i, EMPTY).takeIf { it != EMPTY } },
+                (0 until maxOf(backs.length(), json.optInt("sheets"))).map { i ->
+                    backs.optJSONArray(i)?.let { side -> List(side.length(), side::getInt) }
+                        ?: listOf(backs.optInt(i, EMPTY)).filter { it != EMPTY }
+                },
+                SheetGrid(json.optInt("perSheet", 1), json.optBoolean("landscape")),
                 json.getBoolean("missing"),
             )
         }

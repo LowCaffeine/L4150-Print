@@ -8,3 +8,6 @@ local.properties
 *.keystore
 captures/
 .cxx/
+tools/simulator/out/
+tools/simulator/sim.log
+tools/simulator/control.txt

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="id_scan">ID Scan</string>
+    <string name="id_front_title">Place the front of the card on the glass</string>
+    <string name="id_back_title">Turn it over</string>
+    <string name="id_place">Put it face down in the corner with the arrow mark, its long side along the short edge of the glass. Leave a tiny gap to the edges and close the lid.</string>
+    <string name="id_place_back">Same corner, back side down. Close the lid.</string>
+    <string name="id_drawing">The glass with the card in the corner that has the arrow mark, the long side of the card along the short edge of the glass.</string>
+    <string name="id_scan_button">Scan</string>
+    <string name="id_scanning">Scanning your card…</string>
+    <string name="id_about">Both sides, on one A4 page at real size</string>
+    <string name="id_front">Front</string>
+    <string name="id_back">Back</string>
+    <string name="id_print">Print copy</string>
+    <string name="id_save">Just save</string>
+    <string name="id_saving">Saving…</string>
+    <string name="id_again">Scan again</string>
+    <string name="id_job">ID copy</string>
+    <string name="id_file">ID %1$s.pdf</string>
+    <string name="id_saved">Saved. The app has not kept a copy.</string>
+    <string name="id_save_failed">The file could not be saved. Try another place.</string>
+    <string name="id_save_lost">The card pictures were already deleted, so nothing was saved. Please scan again.</string>
+    <string name="id_scan_failed">The scan could not be read. Please scan this side again.</string>
+    <string name="id_interrupted">The connection to the scanner was lost. Please scan this side again.</string>
+    <string name="id_throw_title">Throw away this card scan?</string>
+    <string name="id_throw_detail">You would have to scan the card again.</string>
+    <string name="id_throw">Throw away</string>
+</resources>

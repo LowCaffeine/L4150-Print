@@ -17,8 +17,8 @@ android {
         applicationId = "com.l4150print.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 12
-        versionName = "1.5.0"
+        versionCode = 13
+        versionName = "2.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

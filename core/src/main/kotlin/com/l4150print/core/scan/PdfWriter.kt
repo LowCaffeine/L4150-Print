@@ -16,7 +16,7 @@ import java.util.zip.Deflater
 import java.util.zip.DeflaterOutputStream
 
 /**
- * Writes a PDF with one picture per page, straight to [out], so the size of the file does not matter
+ * Writes a PDF of pictures, straight to [out], so the size of the file does not matter
  * for memory. Pictures keep their JPEG data, which avoids a second loss of quality.
  *
  * Words given with a page lie invisibly over the picture, so that they can be searched and copied. They are
@@ -37,14 +37,29 @@ class PdfWriter(out: OutputStream) : AutoCloseable {
 
     /** Adds a page the size of the picture at [dpi]. [quarterTurns] turns it clockwise. */
     fun addJpeg(jpeg: InputStream, info: JpegInfo, dpi: Int, quarterTurns: Int = 0, words: List<Word> = emptyList()) {
+        addPage(info.width, info.height, dpi, quarterTurns, words, jpegFormat(info)) { jpeg.copyTo(it) }
+    }
+
+    private fun jpegFormat(info: JpegInfo): String {
         val space = when (info.channels) {
             1 -> "/DeviceGray"
             3 -> "/DeviceRGB"
             else -> throw IllegalArgumentException("${info.channels} colour channels")
         }
-        addPage(info.width, info.height, dpi, quarterTurns, words, "/ColorSpace $space /BitsPerComponent 8 /Filter /DCTDecode") {
-            jpeg.copyTo(it)
-        }
+        return "/ColorSpace $space /BitsPerComponent 8 /Filter /DCTDecode"
+    }
+
+    private fun image(width: Int, height: Int, format: String, data: (OutputStream) -> Unit): Int {
+        val image = begin()
+        val length = image + 1
+        text("<< /Type /XObject /Subtype /Image /Width $width /Height $height $format /Length $length 0 R >>\nstream\n")
+        val start = out.count
+        data(out)
+        val size = out.count - start
+        text("\nendstream\nendobj\n")
+        begin(length)
+        text("$size\nendobj\n")
+        return image
     }
 
     /** Adds a black and white page. [row] fills one packed row at a time, with a 1 for white. */
@@ -58,6 +73,29 @@ class PdfWriter(out: OutputStream) : AutoCloseable {
                 packed.write(bytes)
             }
         }
+    }
+
+    /** A JPEG at [dpi] with its upper left corner [left], [top] inches from that of the paper. */
+    class Placed(val jpeg: () -> InputStream, val info: JpegInfo, val dpi: Int, val left: Double, val top: Double)
+
+    /** Adds an A4 page with [pictures] on it, each at its real size. */
+    fun addA4(pictures: List<Placed>) {
+        val images = pictures.map { picture ->
+            val info = picture.info
+            image(info.width, info.height, jpegFormat(info)) { target -> picture.jpeg().use { it.copyTo(target) } }
+        }
+        val content = pictures.mapIndexed { i, p ->
+            val width = p.info.width * 72.0 / p.dpi
+            val height = p.info.height * 72.0 / p.dpi
+            "q %.3f 0 0 %.3f %.3f %.3f cm /I$i Do Q".format(Locale.ROOT, width, height, p.left * 72, A4_HEIGHT - p.top * 72 - height)
+        }.joinToString("\n")
+        val contents = begin().also { text("<< /Length ${content.length} >>\nstream\n$content\nendstream\nendobj\n") }
+        val page = begin()
+        text(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 $A4_WIDTH $A4_HEIGHT] /Resources << /XObject << " +
+                images.indices.joinToString(" ") { "/I$it ${images[it]} 0 R" } + " >> >> /Contents $contents 0 R >>\nendobj\n",
+        )
+        pages += page
     }
 
     /** Writes the end of the file. Without this it is no PDF. */
@@ -76,16 +114,7 @@ class PdfWriter(out: OutputStream) : AutoCloseable {
     }
 
     private fun addPage(width: Int, height: Int, dpi: Int, quarterTurns: Int, words: List<Word>, format: String, data: (OutputStream) -> Unit) {
-        val image = begin()
-        val length = image + 1
-        text("<< /Type /XObject /Subtype /Image /Width $width /Height $height $format /Length $length 0 R >>\nstream\n")
-        val start = out.count
-        data(out)
-        val size = out.count - start
-        text("\nendstream\nendobj\n")
-        begin(length)
-        text("$size\nendobj\n")
-
+        val image = image(width, height, format, data)
         val content = "q ${points(width, dpi)} 0 0 ${points(height, dpi)} 0 0 cm /I Do Q"
         val layer = font.layer(words, height, dpi)
         val fonts = if (layer.isEmpty()) "" else " /Font << /F ${fontNumber ?: reserve().also { fontNumber = it }} 0 R >>"
@@ -188,5 +217,9 @@ class PdfWriter(out: OutputStream) : AutoCloseable {
     private companion object {
         /** Six capitals mark a font that has only the characters used in the file. */
         const val FONT = "AAAAAA+Invisible"
+
+        /** 210 x 297 mm in points. */
+        const val A4_WIDTH = "595.28"
+        const val A4_HEIGHT = 841.89
     }
 }

@@ -59,7 +59,10 @@ import com.l4150print.app.PrintOptions
 import com.l4150print.app.R
 import com.l4150print.app.print.PrintState
 import com.l4150print.core.pages.PageChoice
+import com.l4150print.core.pages.SheetGrid
 import com.l4150print.core.pages.formatPageRanges
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun PreviewScreen(
@@ -72,12 +75,18 @@ fun PreviewScreen(
     onBack: () -> Unit,
 ) {
     val pages = options.choice.pages(document.pageCount, options.customPages)
-    val pager = rememberPagerState { pages.size }
+    val sides = options.sides(document.pageCount)
+    val pager = rememberPagerState { sides.size }
+    // Four pages: every page is looked at to choose the sheet, so that is done in the background.
+    val fourUp by produceState<SheetGrid?>(null, document, pages, options.perSheet) {
+        if (options.perSheet == 4) value = withContext(Dispatchers.Default) { document.grid(pages, 4) }
+    }
+    val grid = if (options.perSheet == 4) fourUp else document.grid(pages, options.perSheet)
 
     @Composable
     fun Title() = TitleBar(document.stored.name.ifEmpty { stringResource(R.string.unnamed_file) }, onBack, large = false) {
         Text(
-            stringResource(R.string.page_position, (pager.currentPage + 1).coerceAtMost(pages.size), pages.size),
+            stringResource(R.string.page_position, (pager.currentPage + 1).coerceAtMost(sides.size), sides.size),
             Modifier.padding(start = 12.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -85,7 +94,8 @@ fun PreviewScreen(
 
     @Composable
     fun Preview(modifier: Modifier) = HorizontalPager(pager, modifier, pageSpacing = 16.dp) { index ->
-        pages.getOrNull(index)?.let { SheetPicture(document, it, PREVIEW_SIZE, options.mono) }
+        val side = sides.getOrNull(index)
+        if (side != null && grid != null) SheetPicture(document, side, grid, PREVIEW_SIZE, options.mono)
     }
 
     @Composable
@@ -111,9 +121,14 @@ fun PreviewScreen(
                 Choice(stringResource(R.string.draft), options.draft) { onOptions { it.copy(draft = true) } }
                 Choice(stringResource(R.string.normal), !options.draft) { onOptions { it.copy(draft = false) } }
             }
+            if (document.pageCount > 1 || options.perSheet > 1) {
+                OptionRow(stringResource(R.string.pages_per_sheet)) {
+                    for (n in listOf(1, 2, 4)) Choice("$n", options.perSheet == n) { onOptions { it.copy(perSheet = n) } }
+                }
+            }
             if (document.pageCount > 1) {
                 val doubleSided = options.isDoubleSided(document.pageCount)
-                CheckRow(stringResource(R.string.double_sided), options.doubleSided, enabled = pages.size > 1) { on ->
+                CheckRow(stringResource(R.string.double_sided), options.doubleSided, enabled = sides.size > 1) { on ->
                     onOptions { it.copy(doubleSided = on) }
                 }
                 CheckRow(stringResource(R.string.reverse), options.reverse && !doubleSided, enabled = !doubleSided) { on ->
@@ -125,15 +140,17 @@ fun PreviewScreen(
 
     @Composable
     fun PrintArea() {
-        val sides = pages.size * options.copies
-        val label = if (options.isDoubleSided(document.pageCount)) {
-            val sheets = (pages.size + 1) / 2 * options.copies
-            pluralStringResource(R.plurals.print_on_sheets, sheets, sides, sheets)
+        val printed = pages.size * options.copies
+        val doubleSided = options.isDoubleSided(document.pageCount)
+        // Every copy begins on a new sheet.
+        val sheets = (if (doubleSided) (sides.size + 1) / 2 else sides.size) * options.copies
+        val label = if (doubleSided || options.perSheet > 1 && printed > 1) {
+            pluralStringResource(R.plurals.print_on_sheets, sheets, printed, sheets)
         } else {
-            pluralStringResource(R.plurals.print_pages, sides, sides)
+            pluralStringResource(R.plurals.print_pages, printed, printed)
         }
         JobCards(state)
-        MainButton(label, !state.busy && sides > 0, onPrint)
+        MainButton(label, !state.busy && printed > 0, onPrint)
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -212,19 +229,35 @@ private const val PREVIEW_SIZE = 1400
 
 /** The sheet as it will print, always on white paper. */
 @Composable
-fun SheetPicture(document: OpenDocument, page: Int, longSide: Int, mono: Boolean, modifier: Modifier = Modifier.fillMaxSize()) {
-    val picture by produceState<Result<Bitmap?>?>(document.cachedPicture(page, longSide)?.let { Result.success(it) }, document, page) {
-        value = Result.success(document.picture(page, longSide))
+fun SheetPicture(document: OpenDocument, page: Int, longSide: Int, mono: Boolean, modifier: Modifier = Modifier.fillMaxSize()) =
+    SheetPicture(document, listOf(page), SheetGrid.SINGLE, longSide, mono, modifier)
+
+/** The same for a sheet with several [pages] on it, placed as [grid] says. */
+@Composable
+private fun SheetPicture(
+    document: OpenDocument,
+    pages: List<Int>,
+    grid: SheetGrid,
+    longSide: Int,
+    mono: Boolean,
+    modifier: Modifier = Modifier.fillMaxSize(),
+) {
+    val cached = document.cachedPicture(pages, grid, longSide)?.let { Result.success<Bitmap?>(it) }
+    val picture by produceState(cached, document, pages, grid) {
+        value = Result.success(document.picture(pages, grid, longSide))
     }
     Box(modifier, contentAlignment = Alignment.Center) {
         val loaded = picture ?: return@Box
         val bitmap = loaded.getOrNull()
         if (bitmap == null) {
-            Text(stringResource(R.string.page_not_shown, page), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val text = if (grid.perSheet == 1) stringResource(R.string.page_not_shown, pages.first())
+            else stringResource(R.string.sheet_not_shown, pages.joinToString())
+            Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             Image(
                 bitmap.asImageBitmap(),
-                stringResource(R.string.preview_of_page, page),
+                if (grid.perSheet == 1) stringResource(R.string.preview_of_page, pages.first())
+                else stringResource(R.string.preview_of_sheet, pages.joinToString()),
                 Modifier.border(1.dp, MaterialTheme.colorScheme.outline),
                 contentScale = ContentScale.Fit,
                 colorFilter = if (mono) GREY else null,

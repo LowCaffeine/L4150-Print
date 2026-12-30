@@ -187,3 +187,21 @@ Printing the scan with and without text gave the same print data to the byte, fr
 The emulator's `-tcpdump` misses the Wi-Fi traffic of the apps. Use `dumpsys netstats detail` instead.
 
 These pages are cleaner than real scans, so real ones will do worse.
+
+## 30 December 2026: pages per sheet, ID Scan, maintenance, print service (2.0.0)
+
+**Nothing here has been tried on the L4150 yet.** It was tested on an Android 17 emulator against a simulated printer and scanner, by decoding what the app sent.
+
+- With 1 page per sheet, a portrait and a mixed PDF gave byte for byte the same print data as the released 1.5.0.
+- The card area of ID Scan is 1128 x 760 pixels at 300 dpi (95.5 x 64.3 mm) from the scanner's origin. A simulated card of 85.6 x 54 mm came out at the right size within 2 pixels at 90 dpi.
+- `NC` and `CH` follow Gutenprint's `escputil.c`; the lines are named in `core/.../escpr/Maintenance.kt`. That program also sends `VI` and a second `NC` with 0x10, which are left out here, and `JE` is added as in a print job.
+- Android's print screen takes unselected pages out of the document before the app gets it.
+- Print services are on by default. Android has no way for an app to ask whether its own is on.
+
+To confirm on the printer:
+
+1. Nozzle check, from the PC first: does exactly one sheet come out, how long does it take, and does the status say "printing" meanwhile? The app waits 20 seconds for that (90 after a cleaning) and otherwise takes the task as done.
+2. Head cleaning, only when a check shows gaps.
+3. ID Scan: is the scanner's origin the corner with the arrow mark, is the card complete, and does the printed card measure 85.6 x 54 mm? The area is set in one place, `CardScan.area`.
+4. Two pages per sheet, double sided: do the backs read correctly after turning the stack as the app says?
+5. A print from Chrome, Gmail and Gallery.

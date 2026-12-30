@@ -58,7 +58,7 @@ enum class PageChoice {
 }
 
 /** The sheets to print, in order. Copies are collated: the whole set, then the whole set again. */
-fun printOrder(pages: List<Int>, copies: Int, reverse: Boolean): List<Int> {
+fun <T> printOrder(pages: List<T>, copies: Int, reverse: Boolean): List<T> {
     val set = if (reverse) pages.reversed() else pages
     return List(copies) { set }.flatten()
 }

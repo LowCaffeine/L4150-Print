@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_printer_name">Epson L4150</string>
+    <string name="system_waiting">Waiting for the current print or scan to finish</string>
+    <string name="system_unreadable">The document could not be read. Try printing it again.</string>
+    <string name="system_no_printer">No printer is set up. Open L4150 Print and choose your printer.</string>
+    <string name="system_no_permission">Open L4150 Print and allow it to reach devices on your network, then print again.</string>
+
+    <string name="service_title">Print from other apps</string>
+    <string name="service_note">The L4150 appears when you tap Print in another app. If it is missing, turn on L4150 Print in the printing settings.</string>
+    <string name="service_settings">Printing settings</string>
+    <string name="service_open">Open</string>
+</resources>

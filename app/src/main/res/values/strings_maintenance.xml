@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="maintenance">Maintenance</string>
+    <string name="nozzle_check">Nozzle check</string>
+    <string name="nozzle_check_note">Prints a test pattern</string>
+    <string name="head_cleaning">Head cleaning</string>
+    <string name="head_cleaning_note">Cleans the head to fix gaps. Uses ink.</string>
+    <string name="nozzle_check_question">Print a nozzle check?</string>
+    <string name="nozzle_check_detail">Load A4 plain paper first. It uses one sheet.</string>
+    <string name="head_cleaning_question">Clean the print head?</string>
+    <string name="head_cleaning_detail">This uses ink and takes a while. It cannot be stopped once started.</string>
+    <string name="head_cleaning_start">Clean</string>
+    <string name="nozzle_check_running">Printing the nozzle check…</string>
+    <string name="head_cleaning_running">Cleaning the print head…</string>
+    <string name="maintenance_leave">Carry on in the background</string>
+    <string name="maintenance_wait">This cannot be cancelled. Leave the printer on and keep this device on the same Wi-Fi.</string>
+    <string name="nozzle_check_done">The nozzle check is finished.</string>
+    <string name="head_cleaning_done">Head cleaning is finished.</string>
+    <string name="maintenance_lost">The printer stopped answering. Check it before trying again.</string>
+    <string name="maintenance_too_long">The printer is taking much longer than expected. Check it before trying again.</string>
+    <string name="gaps_question">Any gaps or missing lines?</string>
+    <string name="gaps_detail">Look at the printed sheet. Cleaning the head can fix gaps. It uses ink.</string>
+    <string name="gaps_clean">Clean the head</string>
+    <string name="gaps_none">No, it is complete</string>
+    <string name="check_again_question">Check the nozzles again?</string>
+    <string name="check_again_detail">A nozzle check shows whether the gaps are gone. Load A4 plain paper first. It uses one sheet.</string>
+</resources>

@@ -129,7 +129,7 @@ class EscprEncoder(
         write(EXIT_REMOTE_MODE)
     }.toByteArray()
 
-    private companion object {
+    internal companion object {
         const val HEADER_LENGTH = 10
         const val SEND_DATA_LENGTH = 7
         const val PLATFORM_LINUX = 4 // what the tested driver output declares

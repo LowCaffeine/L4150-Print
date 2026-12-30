@@ -26,6 +26,7 @@ import com.l4150print.app.print.JobInfo
 import com.l4150print.app.print.onLocalNetwork
 import com.l4150print.core.pages.DoubleSided
 import com.l4150print.core.pages.PageChoice
+import com.l4150print.core.pages.SheetGrid
 import com.l4150print.core.pages.printOrder
 import com.l4150print.core.status.FoundPrinter
 import com.l4150print.core.status.PrinterStatus
@@ -42,8 +43,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.io.Serializable
+import java.util.concurrent.ConcurrentHashMap
 
-enum class Screen { HOME, SETUP, SETTINGS, LICENCES, PREVIEW, PAGES, JOB, SCAN, SCAN_PAGE, SCAN_SAVE }
+enum class Screen { HOME, SETUP, SETTINGS, LICENCES, PREVIEW, PAGES, JOB, SCAN, SCAN_PAGE, SCAN_SAVE, ID_SCAN }
 
 data class PrintOptions(
     val mono: Boolean = false,
@@ -53,9 +55,15 @@ data class PrintOptions(
     val copies: Int = 1,
     val reverse: Boolean = false,
     val doubleSided: Boolean = false,
+
+    /** How many pages go on one side of a sheet: 1, 2 or 4. */
+    val perSheet: Int = 1,
 ) : Serializable {
-    /** A single page has nothing for its back, so the choice then has no effect. */
-    fun isDoubleSided(pageCount: Int) = doubleSided && choice.pages(pageCount, customPages).size > 1
+    /** The chosen pages as they share the sides of the paper. */
+    fun sides(pageCount: Int): List<List<Int>> = choice.pages(pageCount, customPages).chunked(perSheet)
+
+    /** A single side has nothing for its back, so the choice then has no effect. */
+    fun isDoubleSided(pageCount: Int) = doubleSided && sides(pageCount).size > 1
 }
 
 /** The search for a printer. [message] is a problem with the address the user wants to use. */
@@ -74,16 +82,25 @@ const val MAX_COPIES = 99
 class OpenDocument(val stored: StoredFile, private val document: PrintDocument) {
     val pageCount = document.pageCount
     val isPhoto = document.isPhoto
-    private val pictures = object : LruCache<Pair<Int, Int>, Bitmap>(48 * 1024) {
-        override fun sizeOf(key: Pair<Int, Int>, value: Bitmap) = value.allocationByteCount / 1024
+    private val pictures = object : LruCache<Any, Bitmap>(48 * 1024) {
+        override fun sizeOf(key: Any, value: Bitmap) = value.allocationByteCount / 1024
     }
+    private val wide = ConcurrentHashMap<Int, Boolean>()
 
-    fun cachedPicture(page: Int, longSide: Int): Bitmap? = pictures[page to longSide]
+    /** The sheet for several [pages] (from 1) on one side. Looks at the shape of each page once. */
+    fun grid(pages: List<Int>, perSheet: Int) =
+        SheetGrid.of(perSheet, pages) { page -> wide.getOrPut(page) { document.isWide(page - 1) } }
 
-    /** The sheet for [page] (from 1), or null if it cannot be drawn. */
-    suspend fun picture(page: Int, longSide: Int): Bitmap? = pictures[page to longSide] ?: withContext(Dispatchers.Default) {
+    private fun key(pages: List<Int>, grid: SheetGrid, longSide: Int) = Triple(pages, grid, longSide)
+
+    fun cachedPicture(pages: List<Int>, grid: SheetGrid, longSide: Int): Bitmap? = pictures[key(pages, grid, longSide)]
+
+    /** The sheet with [pages] (from 1) as [grid] places them, or null if it cannot be drawn. */
+    suspend fun picture(pages: List<Int>, grid: SheetGrid, longSide: Int): Bitmap? = cachedPicture(pages, grid, longSide) ?: withContext(Dispatchers.Default) {
         try {
-            document.drawSheet(page - 1, longSide).also { pictures.put(page to longSide, it) }
+            val sheet = if (grid.perSheet == 1) document.drawSheet(pages.single() - 1, longSide)
+            else document.drawGroupSheet(pages.map { it - 1 }, grid, longSide)
+            sheet.also { pictures.put(key(pages, grid, longSide), it) }
         } catch (_: RuntimeException) {
             null // a damaged page, or the document was closed meanwhile
         } catch (_: OutOfMemoryError) {
@@ -161,6 +178,12 @@ class MainViewModel(app: Application, private val saved: SavedStateHandle) : And
     /** The printer cannot scan and print at once. */
     private fun unlessScanning(print: () -> Unit) =
         if (printApp.scanner.busy) controller.refuse(R.string.print_while_scanning) else print()
+
+    /** Every job from the screens starts here: it is shown in the way chosen in the settings, unless a scan is running. */
+    fun startJob(start: () -> Unit) = unlessScanning {
+        showJob()
+        start()
+    }
 
     fun show(screen: Screen) {
         saved["screen"] = screen
@@ -251,7 +274,7 @@ class MainViewModel(app: Application, private val saved: SavedStateHandle) : And
         saved["options"] = change(options.value)
     }
 
-    fun open(uri: Uri) = openNew { printApp.documents.import(uri) }
+    fun open(uri: Uri, perSheet: Int = 1) = openNew(perSheet = perSheet) { printApp.documents.import(uri) }
 
     fun open(recent: RecentFile) = openNew(recent.scanned) { recent.stored }
 
@@ -260,9 +283,9 @@ class MainViewModel(app: Application, private val saved: SavedStateHandle) : And
 
     fun clearRecent() = printApp.documents.clearRecent(inUse = openFile)
 
-    private fun openNew(scanned: Boolean = false, file: () -> StoredFile) {
+    private fun openNew(scanned: Boolean = false, perSheet: Int = 1, file: () -> StoredFile) {
         controller.clearResult()
-        saved["options"] = settings.settings.value.run { PrintOptions(mono = mono, draft = draft) }
+        saved["options"] = settings.settings.value.run { PrintOptions(mono = mono, draft = draft, perSheet = perSheet) }
         load(showIt = true, scanned, file)
     }
 
@@ -274,25 +297,21 @@ class MainViewModel(app: Application, private val saved: SavedStateHandle) : And
     fun print() {
         val document = _document.value ?: return
         val options = options.value
-        val pages = options.choice.pages(document.pageCount, options.customPages)
+        val sides = options.sides(document.pageCount)
+        val grid = document.grid(sides.flatten(), options.perSheet)
         val job = JobInfo(document.stored.name, options.mono, options.draft, options.copies)
-        unlessScanning {
-            showJob()
+        startJob {
             if (options.isDoubleSided(document.pageCount)) {
-                controller.printDoubleSided(document.stored, DoubleSided.of(pages, options.copies), job)
+                controller.printDoubleSided(document.stored, DoubleSided.of(sides, options.copies), job, grid)
             } else {
-                controller.print(document.stored, printOrder(pages, options.copies, options.reverse), job)
+                controller.print(document.stored, printOrder(sides, options.copies, options.reverse), job, grid)
             }
         }
     }
 
-    fun printBacks() = unlessScanning {
-        showJob()
-        controller.printBacks()
-    }
+    fun printBacks() = startJob(controller::printBacks)
 
-    fun printTestPage() = unlessScanning {
-        showJob()
+    fun printTestPage() = startJob {
         controller.printTestPage(settings.settings.value.mono)
     }
 

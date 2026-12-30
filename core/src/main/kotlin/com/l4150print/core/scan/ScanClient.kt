@@ -21,8 +21,11 @@ const val SCAN_PORT = 1865
 /** What the scanner sends. It has a 1-bit mode too, but that one cannot be sent as JPEG. */
 enum class ScanMode(internal val code: String) { COLOUR("C024"), GREY("M008") }
 
-/** The glass from its corner, in pixels at [dpi]. The width is a multiple of 8, as in the tested scripts. */
-data class ScanArea(val dpi: Int, val width: Int, val height: Int) {
+/**
+ * A part of the glass, in pixels at [dpi], starting [x] and [y] from the scanner's origin. The width is a
+ * multiple of 8, as in the tested scripts.
+ */
+data class ScanArea(val dpi: Int, val width: Int, val height: Int, val x: Int = 0, val y: Int = 0) {
     companion object {
         fun a4(dpi: Int) = ScanArea(dpi, (8.27 * dpi / 8).toInt() * 8, (11.69 * dpi).toInt())
     }
@@ -189,7 +192,7 @@ class ScanClient(
         /** The settings the tests used. The three gamma, quality and block size values are fixed there too. */
         internal fun settings(area: ScanArea, mode: ScanMode) = with(area) {
             "#FB #COL${mode.code}#FMTJPG #JPGd090#GMMUG18" +
-                "#RSMd%03d#RSSd%03d#BSZi1048576#ACQi0000000i0000000i%07di%07d".format(java.util.Locale.ROOT, dpi, dpi, width, height)
+                "#RSMd%03d#RSSd%03d#BSZi1048576#ACQi%07di%07di%07di%07d".format(java.util.Locale.ROOT, dpi, dpi, x, y, width, height)
         }
 
         private const val HEADER = 12

@@ -16,6 +16,7 @@ import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -54,11 +55,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.l4150print.app.R
 import com.l4150print.app.document.RecentFile
 import com.l4150print.app.print.PrintState
+import com.l4150print.app.print.title
 import com.l4150print.app.print.explanation
 import com.l4150print.app.print.title
 import com.l4150print.app.printer.SavedPrinter
@@ -76,15 +79,18 @@ fun HomeScreen(
     scannedPages: Int,
     scanning: Boolean,
     onOpen: (Uri) -> Unit,
+    onOpenPerSheet: (Uri) -> Unit,
     onRecent: (RecentFile) -> Unit,
     onClearRecent: () -> Unit,
     onPrinter: () -> Unit,
     onSettings: () -> Unit,
     onSearchAgain: () -> Unit,
     onScan: () -> Unit,
+    onIdScan: () -> Unit,
 ) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     val pdf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(onOpen) }
+    val pdfPerSheet = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(onOpenPerSheet) }
     val photo = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(onOpen) }
 
     NarrowPage {
@@ -111,7 +117,7 @@ fun HomeScreen(
                 }
                 if (state is PrintState.Printing) {
                     MaterialTheme.colorScheme.run {
-                        Pill(stringResource(R.string.state_printing), secondaryContainer, onSecondaryContainer)
+                        Pill(stringResource(state.job.task?.title ?: R.string.state_printing), secondaryContainer, onSecondaryContainer)
                     }
                 } else if (printer != null && condition != null) {
                     ConditionPill(condition)
@@ -119,17 +125,23 @@ fun HomeScreen(
             }
         }
         if (printer != null && state !is PrintState.Printing) ConditionCard(condition, searching, onSearchAgain)
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Tile(stringResource(R.string.print), stringResource(R.string.print_note), main = true, enabled = !opening) { choosing = true }
-            Tile(
-                stringResource(R.string.scan),
-                when {
-                    scanning -> stringResource(R.string.scanning)
-                    scannedPages > 0 -> pluralStringResource(R.plurals.scan_waiting, scannedPages, scannedPages)
-                    else -> stringResource(R.string.scan_note)
-                },
-                main = false, enabled = true, onClick = onScan,
-            )
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Tile(stringResource(R.string.print), stringResource(R.string.print_note), main = true, enabled = !opening) { choosing = true }
+                Tile(
+                    stringResource(R.string.scan),
+                    when {
+                        scanning -> stringResource(R.string.scanning)
+                        scannedPages > 0 -> pluralStringResource(R.plurals.scan_waiting, scannedPages, scannedPages)
+                        else -> stringResource(R.string.scan_note)
+                    },
+                    main = false, enabled = true, onClick = onScan,
+                )
+            }
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ShortTile(stringResource(R.string.pages_per_sheet), !opening) { pdfPerSheet.launch(arrayOf("application/pdf")) }
+                ShortTile(stringResource(R.string.id_scan), true, onIdScan)
+            }
         }
         if (opening) {
             Card {
@@ -173,6 +185,25 @@ private fun RowScope.Tile(title: String, note: String, main: Boolean, enabled: B
         Column(Modifier.padding(18.dp), Arrangement.spacedBy(4.dp, Alignment.Bottom)) {
             Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(note, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+/** A shortcut below the two big tiles. */
+@Composable
+private fun RowScope.ShortTile(title: String, enabled: Boolean, onClick: () -> Unit) {
+    val colours = MaterialTheme.colorScheme
+    Surface(
+        onClick,
+        Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp).semantics { role = Role.Button },
+        enabled,
+        shape = RoundedCornerShape(14.dp),
+        color = colours.surface,
+        contentColor = colours.onSurface,
+        border = BorderStroke(1.dp, colours.outline),
+    ) {
+        Box(Modifier.padding(12.dp, 10.dp), Alignment.Center) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
         }
     }
 }

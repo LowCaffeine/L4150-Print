@@ -18,6 +18,7 @@ import com.l4150print.app.SettingsStore
 import com.l4150print.app.print.awake
 import com.l4150print.app.print.onLocalNetwork
 import com.l4150print.app.printer.PrinterStore
+import com.l4150print.core.scan.CardScan
 import com.l4150print.core.scan.JpegInfo
 import com.l4150print.core.scan.PageColour
 import com.l4150print.core.scan.ScanArea
@@ -41,13 +42,17 @@ import java.util.UUID
 sealed interface ScanState {
     data object Idle : ScanState
 
-    /** [page] counts from 1. [replaces] is the id of the page that is being scanned again. */
+    /**
+     * [page] counts from 1. [replaces] is the id of the page that is being scanned again. [card] is set for one
+     * side of an ID card, which is not one of the pages.
+     */
     data class Scanning(
         val page: Int,
         val replaces: String?,
         val slow: Boolean,
         val receiving: Boolean = false,
         val cancelling: Boolean = false,
+        val card: Boolean = false,
     ) : ScanState
 
     /** The pages scanned before are still there. [detail] is what the scanner said. */
@@ -73,22 +78,47 @@ class ScanController(
     /** Scans what is on the glass, as a new page or in the place of the page called [replaces]. */
     @Synchronized
     fun scan(replaces: String? = null) {
-        if (busy) return
-        if (printing()) {
-            _state.value = ScanState.Failed(R.string.scan_while_printing)
-            return
-        }
+        if (!mayScan()) return
         val pages = store.pages.value
         val number = pages.indexOfFirst { it.id == replaces }.takeIf { it >= 0 } ?: pages.size
         val chosen = settings.settings.value
-        _state.value = ScanState.Scanning(number + 1, replaces, chosen.slowScan)
+        start(ScanState.Scanning(number + 1, replaces, chosen.slowScan), store::newFile) { network, file ->
+            run(network, file, chosen.scanDpi, chosen.scanColour, replaces)
+        }
+    }
+
+    /**
+     * Scans one side of an ID card into [file], in colour. It does not become a page. [onScanned] is called in
+     * the background once the picture is complete; otherwise the file is deleted.
+     */
+    @Synchronized
+    fun scanCard(file: File, onScanned: () -> Unit) {
+        if (!mayScan()) return
+        start(ScanState.Scanning(1, replaces = null, slow = false, card = true), { file }) { network, _ ->
+            if (!receive(network, file, CardScan.area, ScanMode.COLOUR)) return@start false
+            if (!trimJpeg(file)) throw ScannerException("incomplete picture")
+            onScanned()
+            true
+        }
+    }
+
+    private fun mayScan(): Boolean {
+        if (busy) return false
+        if (!printing()) return true
+        _state.value = ScanState.Failed(R.string.scan_while_printing)
+        return false
+    }
+
+    /** Runs [action] in the background. It returns false if it was cancelled, and then its file is deleted. */
+    private fun start(first: ScanState.Scanning, newFile: () -> File, action: (Network, File) -> Boolean) {
+        _state.value = first
         ScanService.start(app)
         scope.launch {
-            val file = store.newFile()
+            val file = newFile()
             val result = try {
                 app.awake {
                     app.onLocalNetwork { network ->
-                        if (!run(network, file, chosen.scanDpi, chosen.scanColour, replaces)) file.delete()
+                        if (!action(network, file)) file.delete()
                         ScanState.Idle
                     }
                 } ?: ScanState.Failed(R.string.no_wifi)

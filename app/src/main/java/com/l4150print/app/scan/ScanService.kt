@@ -38,6 +38,7 @@ class ScanService : Service() {
     private val notifications by lazy { getSystemService(NotificationManager::class.java) }
     private var following: Job? = null
     private var page = 0
+    private var card = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -55,6 +56,7 @@ class ScanService : Service() {
     private fun show(state: ScanState) {
         if (state is ScanState.Scanning) {
             page = state.page
+            card = state.card
             notifications.notify(SCAN_ID, scanning(state))
             return
         }
@@ -71,7 +73,8 @@ class ScanService : Service() {
 
     private fun scanning(state: ScanState): Notification {
         val now = state as? ScanState.Scanning
-        val title = getString(if (now?.cancelling == true) R.string.cancelling else R.string.scanning_page, now?.page ?: page)
+        val doing = if (now?.card ?: card) R.string.id_scanning else R.string.scanning_page
+        val title = getString(if (now?.cancelling == true) R.string.cancelling else doing, now?.page ?: page)
         return notification(PrintService.PROGRESS_CHANNEL, title, null)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

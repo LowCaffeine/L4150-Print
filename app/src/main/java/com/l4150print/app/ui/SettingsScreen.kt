@@ -70,6 +70,7 @@ fun SettingsScreen(
     onForget: () -> Unit,
     onLicences: () -> Unit,
     onBack: () -> Unit,
+    maintenance: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     var askTest by rememberSaveable { mutableStateOf(false) }
@@ -149,6 +150,7 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        maintenance()
         Card {
             // Both can change while the user is in Android's own settings.
             var notifications by remember { mutableStateOf(notificationsOn(context)) }
@@ -166,6 +168,7 @@ fun SettingsScreen(
                 context.open(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
             }
         }
+        PrintServiceCard()
         Card { Link(R.string.licences, R.string.licence_gpl, onLicences) }
         if (printer != null) SecondButton(stringResource(R.string.forget_printer), !state.busy, danger = true, onClick = onForget)
         Text(

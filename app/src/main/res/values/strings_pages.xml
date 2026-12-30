@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pages_per_sheet">Pages per sheet</string>
+    <string name="preview_of_sheet">Preview of the sheet with pages %1$s</string>
+    <string name="sheet_not_shown">The sheet with pages %1$s cannot be shown</string>
+</resources>

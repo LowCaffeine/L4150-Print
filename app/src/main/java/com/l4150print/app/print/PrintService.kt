@@ -98,7 +98,8 @@ class PrintService : Service() {
 
     private fun jobNotification(state: PrintState): Notification {
         val text = jobTexts(this, state, withProblem = false) // problems get a notification of their own
-        val percent = (state as? PrintState.Printing)?.progress?.percent
+        // A maintenance task has no percentage, so its bar just moves.
+        val percent = (state as? PrintState.Printing)?.takeIf { it.job.task == null }?.progress?.percent
         return notification(PROGRESS_CHANNEL, text.title, text.detail)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -106,7 +107,7 @@ class PrintService : Service() {
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .apply {
-                if (state is PrintState.Printing && !state.cancelling) {
+                if (state is PrintState.Printing && !state.cancelling && state.job.task == null) {
                     val cancel = Intent(this@PrintService, PrintService::class.java).setAction(ACTION_CANCEL)
                     addAction(
                         0, getString(R.string.cancel),
@@ -135,9 +136,16 @@ class PrintService : Service() {
                 ),
             )
 
-        /** Call while the app is on screen: Android does not allow it from the background. */
-        fun start(context: Context) =
-            ContextCompat.startForegroundService(context, Intent(context, PrintService::class.java))
+        /**
+         * Android 12 and later may not allow this while the app is off screen, as for a job from another
+         * app. That job runs without the notification: the system's print service keeps the process alive.
+         */
+        fun start(context: Context) {
+            try {
+                ContextCompat.startForegroundService(context, Intent(context, PrintService::class.java))
+            } catch (_: IllegalStateException) { // ForegroundServiceStartNotAllowedException
+            }
+        }
     }
 }
 
@@ -172,6 +180,14 @@ fun jobTexts(context: Context, state: PrintState, withProblem: Boolean = true): 
     ).joinToString(" ")
     return when {
         state !is PrintState.Printing -> JobTexts(text(R.string.contacting), null)
+        state.job.task != null -> when {
+            progress == null -> JobTexts(text(R.string.contacting), null)
+            problem != null && withProblem -> JobTexts(text(problem.title), explain(problem))
+            else -> JobTexts(
+                text(if (state.job.task == MaintenanceTask.HEAD_CLEANING) R.string.head_cleaning_running else R.string.nozzle_check_running),
+                text(R.string.maintenance_wait),
+            )
+        }
         state.cancelling && problem != null && withProblem ->
             JobTexts(context.getString(R.string.cancelling_problem, text(problem.title)), explain(problem) + " " + text(R.string.cancelling_held))
         state.cancelling && problem != null -> JobTexts(text(R.string.cancelling), null)

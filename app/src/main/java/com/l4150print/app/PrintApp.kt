@@ -35,5 +35,7 @@ class PrintApp : Application() {
     override fun onCreate() {
         super.onCreate()
         PrintService.createChannels(this)
+        // Card pictures of an ID scan that the end of the process left behind.
+        IdScanViewModel.folder(this).deleteRecursively()
     }
 }

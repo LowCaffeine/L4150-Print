@@ -40,15 +40,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.ShareCompat
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.l4150print.app.print.PrintState
 import com.l4150print.app.scan.STORAGE_PERMISSION
 import com.l4150print.app.scan.ScanState
 import com.l4150print.app.ui.AppTheme
 import com.l4150print.app.ui.HomeScreen
+import com.l4150print.app.ui.IdScanScreens
 import com.l4150print.app.ui.JobDrawer
 import com.l4150print.app.ui.JobPage
 import com.l4150print.app.ui.JobStrip
 import com.l4150print.app.ui.LicencesScreen
+import com.l4150print.app.ui.MaintenanceDialogs
+import com.l4150print.app.ui.MaintenanceSection
 import com.l4150print.app.ui.PagePickerScreen
 import com.l4150print.app.ui.PreviewScreen
 import com.l4150print.app.ui.Rail
@@ -115,12 +119,17 @@ private fun App(model: MainViewModel, scans: ScanViewModel) {
 
     val settings by model.settings.settings.collectAsStateWithLifecycle()
     val screen by model.screen.collectAsStateWithLifecycle()
+    // However ID Scan is left, its pictures go. Setup and the job page lead back to it.
+    val ids: IdScanViewModel = viewModel()
+    LaunchedEffect(screen) {
+        if (screen != Screen.ID_SCAN && screen != Screen.SETUP && screen != Screen.JOB) ids.discard()
+    }
     val job = state as? PrintState.Printing
     val sideRow = settings.jobView == JobView.SIDE_ROW && screen != Screen.JOB
     Column(Modifier.safeDrawingPadding()) {
         Row(Modifier.weight(1f)) {
             Box(Modifier.weight(1f)) { Screens(model, scans, state, toPrint) }
-            if (job != null && sideRow && !drawer) Rail(job.progress?.percent ?: 0) { model.showDrawer(true) }
+            if (job != null && sideRow && !drawer) Rail(if (job.job.task == null) job.progress?.percent ?: 0 else null) { model.showDrawer(true) }
         }
         if (job != null && !sideRow && screen != Screen.JOB) JobStrip(job, model::openJobPage)
     }
@@ -129,6 +138,7 @@ private fun App(model: MainViewModel, scans: ScanViewModel) {
     (state as? PrintState.TurnOver)?.let {
         TurnOverDialog(it, onDone = { toPrint(model::printBacks) }, onSkip = controller::skipBacks)
     }
+    MaintenanceDialogs(model, state, toPrint)
 }
 
 @Composable
@@ -175,6 +185,12 @@ private fun Screens(model: MainViewModel, scans: ScanViewModel, state: PrintStat
                 onForget = model::forgetPrinter,
                 onLicences = { model.show(Screen.LICENCES) },
                 onBack = back,
+                maintenance = {
+                    val scanState by scans.scanner.state.collectAsStateWithLifecycle()
+                    MaintenanceSection(enabled = printer != null && !state.busy && scanState !is ScanState.Scanning) { task ->
+                        toPrint { model.startJob { controller.maintain(task) } }
+                    }
+                },
             )
         }
         screen == Screen.LICENCES -> LicencesScreen(back)
@@ -194,6 +210,7 @@ private fun Screens(model: MainViewModel, scans: ScanViewModel, state: PrintStat
             onBack = back,
         )
         screen == Screen.JOB -> JobPage(state, onCancel = controller::cancel, onLeave = model::leaveJobPage)
+        screen == Screen.ID_SCAN -> IdScanScreens(model, toPrint, back)
         screen == Screen.SCAN || screen == Screen.SCAN_PAGE || screen == Screen.SCAN_SAVE -> ScanScreens(model, scans, screen, back)
         else -> {
             val scanned by scans.pages.collectAsStateWithLifecycle()
@@ -205,14 +222,16 @@ private fun Screens(model: MainViewModel, scans: ScanViewModel, state: PrintStat
             val openError by model.openError.collectAsStateWithLifecycle()
             HomeScreen(
                 printer, recent, opening, openError, state, reading?.condition, searching,
-                scanned.size, scanState is ScanState.Scanning,
-                onOpen = model::open,
+                scanned.size, (scanState as? ScanState.Scanning)?.card == false,
+                onOpen = { model.open(it) },
+                onOpenPerSheet = { model.open(it, perSheet = 2) },
                 onRecent = model::open,
                 onClearRecent = model::clearRecent,
                 onPrinter = { if (printer == null) model.findPrinter() else model.show(Screen.SETTINGS) },
                 onSettings = { model.show(Screen.SETTINGS) },
                 onSearchAgain = controller::searchAgain,
                 onScan = { scans.begin(); model.show(Screen.SCAN) },
+                onIdScan = { scans.scanner.clearResult(); controller.clearResult(); model.show(Screen.ID_SCAN) },
             )
         }
     }

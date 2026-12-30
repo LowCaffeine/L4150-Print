@@ -13,10 +13,13 @@ package com.l4150print.core.pages
  * the stack over and all [backs] follow in the same order. A null back is an empty side: that sheet
  * passes through the printer blank, so the whole stack ends up in the output in its order.
  */
-class DoubleSided private constructor(val fronts: List<Int>, val backs: List<Int?>) {
+class DoubleSided<T : Any> private constructor(val fronts: List<T>, val backs: List<T?>) {
     companion object {
-        /** Sheet k carries the pages 2k-1 and 2k of [pages]; every copy begins on a new sheet. */
-        fun of(pages: List<Int>, copies: Int): DoubleSided {
+        /**
+         * Sheet k carries the sides 2k-1 and 2k of [pages]; every copy begins on a new sheet. A side is a page
+         * number, or the list of pages that share it.
+         */
+        fun <T : Any> of(pages: List<T>, copies: Int): DoubleSided<T> {
             val sheets = List(copies) { pages.chunked(2) }.flatten()
             return DoubleSided(sheets.map { it[0] }, sheets.map { it.getOrNull(1) })
         }

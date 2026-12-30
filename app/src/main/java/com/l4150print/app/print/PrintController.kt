@@ -20,16 +20,23 @@ import com.l4150print.app.document.PrintDocument
 import com.l4150print.app.document.StoredFile
 import com.l4150print.app.printer.PrinterStore
 import com.l4150print.core.escpr.ColourMode
+import com.l4150print.core.escpr.PageLayout
 import com.l4150print.core.escpr.PageNotDrawnException
 import com.l4150print.core.escpr.PageSource
 import com.l4150print.core.escpr.Quality
 import com.l4150print.core.escpr.encodeJob
+import com.l4150print.core.escpr.JobChunk
+import com.l4150print.core.escpr.headCleaningJob
+import com.l4150print.core.escpr.nozzleCheckJob
+import com.l4150print.core.job.MaintenanceEnd
+import com.l4150print.core.job.MaintenanceTracker
 import com.l4150print.core.job.JobEnd
 import com.l4150print.core.job.JobProgress
 import com.l4150print.core.job.JobTracker
 import com.l4150print.core.net.PrinterUnreachableException
 import com.l4150print.core.net.RawPrintClient
 import com.l4150print.core.pages.DoubleSided
+import com.l4150print.core.pages.SheetGrid
 import com.l4150print.core.status.Condition
 import com.l4150print.core.status.PrinterStatus
 import com.l4150print.core.status.StatusClient
@@ -51,8 +58,22 @@ import kotlin.concurrent.thread
 /** Which half of a double-sided job is being printed. */
 enum class Side { FRONT, BACK }
 
-/** What a job was started with, for showing it. */
-data class JobInfo(val name: String, val mono: Boolean, val draft: Boolean, val copies: Int = 1, val side: Side? = null)
+/** What the printer can be asked to do besides printing pages. */
+enum class MaintenanceTask { NOZZLE_CHECK, HEAD_CLEANING }
+
+@get:StringRes
+val MaintenanceTask.title: Int
+    get() = if (this == MaintenanceTask.NOZZLE_CHECK) R.string.nozzle_check else R.string.head_cleaning
+
+/** What a job was started with, for showing it. [task] is set if it is not a normal print. */
+data class JobInfo(
+    val name: String,
+    val mono: Boolean,
+    val draft: Boolean,
+    val copies: Int = 1,
+    val side: Side? = null,
+    val task: MaintenanceTask? = null,
+)
 
 sealed interface PrintState {
     data object Idle : PrintState
@@ -101,6 +122,15 @@ class PrintController(
     private val _state = MutableStateFlow<PrintState>(secondPass?.turnOver() ?: PrintState.Idle)
     val state = _state.asStateFlow()
 
+    private val _followUp = MutableStateFlow<MaintenanceTask?>(null)
+
+    /** The task that ended well and whose question the user has not answered yet. Kept here, so it outlives the screens. */
+    val followUp = _followUp.asStateFlow()
+
+    fun followUpAnswered() {
+        _followUp.value = null
+    }
+
     private val _searching = MutableStateFlow(false)
 
     /** Whether the remembered printer is being looked for at other addresses. */
@@ -124,15 +154,29 @@ class PrintController(
         start(job) { network, run -> runJob(network, run, listOf(CanvasPageSource(draw = TestPage()::draw)), job) }
     }
 
-    /** [pages] are page numbers from 1, in printing order, with one entry for every sheet. */
-    fun print(file: StoredFile, pages: List<Int>, job: JobInfo) =
-        start(job) { network, run -> runDocument(network, run, file, pages, job) }
+    /**
+     * Prints what [sheets] draws, each at 360 dpi in the printable area of [PageLayout.A4]. [sheets] is called in
+     * the background. [onEnd] gets the result once nothing is drawn any more, so its files can be deleted then.
+     * Returns false, without calling either, if another job is in progress.
+     */
+    fun printSheets(job: JobInfo, onEnd: (PrintState) -> Unit = {}, sheets: () -> List<PageSource>): Boolean =
+        start(job, then = { result, _ -> onEnd(result); result }) { network, run -> runJob(network, run, sheets(), job) }
+
+    /** Runs a nozzle check or a head cleaning. It counts as a job, so nothing else can start meanwhile. */
+    fun maintain(task: MaintenanceTask) {
+        val job = JobInfo(app.getString(task.title), mono = false, draft = false, task = task)
+        if (start(job) { network, run -> runMaintenance(network, run, task) }) _followUp.value = null
+    }
+
+    /** [sides] are the page numbers (from 1) on each sheet, placed as [grid] says, in printing order. */
+    fun print(file: StoredFile, sides: List<List<Int>>, job: JobInfo, grid: SheetGrid = SheetGrid.SINGLE): Boolean =
+        start(job) { network, run -> runDocument(network, run, file, sides, grid, job) }
 
     /** Prints the fronts, then waits in [PrintState.TurnOver] for [printBacks]. */
     @Synchronized
-    fun printDoubleSided(file: StoredFile, sides: DoubleSided, job: JobInfo) {
+    fun printDoubleSided(file: StoredFile, sides: DoubleSided<List<Int>>, job: JobInfo, grid: SheetGrid = SheetGrid.SINGLE) {
         if (_state.value.busy) return
-        secondPass = SecondPass(file.file.name, job.copy(side = Side.BACK), sides.backs)
+        secondPass = SecondPass(file.file.name, job.copy(side = Side.BACK), sides.backs.map { it.orEmpty() }, grid)
         val fronts = job.copy(side = Side.FRONT)
         start(fronts, then = { result, run ->
             val pass = secondPass
@@ -145,7 +189,7 @@ class PrintController(
                 secondPass = null
                 result
             }
-        }) { network, run -> runDocument(network, run, file, sides.fronts, fronts) }
+        }) { network, run -> runDocument(network, run, file, sides.fronts, grid, fronts) }
     }
 
     /** The user has turned the stack over. */
@@ -168,7 +212,7 @@ class PrintController(
                 secondPass = null
                 if (run.finished && !run.missing) PrintState.Done(R.string.finished_both) else result
             }
-        }) { network, run -> runDocument(network, run, file, pass.backs, pass.job) }
+        }) { network, run -> runDocument(network, run, file, pass.backs, pass.grid, pass.job) }
     }
 
     /** Ends a double-sided job after its fronts. */
@@ -184,7 +228,7 @@ class PrintController(
     @Synchronized
     fun cancel() {
         val now = _state.value as? PrintState.Printing ?: return
-        if (now.cancelling) return
+        if (now.cancelling || now.job.task != null) return // a maintenance command cannot be taken back
         cancelAt = settings.settings.value.cancelAt
         _state.value = now.copy(cancel = cancelAt)
     }
@@ -262,14 +306,14 @@ class PrintController(
         val answer = reply.takeUnless { otherDevice }
     }
 
-    /** Runs [action] in the background. [then] turns its result into the state that follows. */
+    /** Runs [action] in the background, or returns false if a job is in progress. [then] turns its result into the state that follows. */
     @Synchronized
     private fun start(
         job: JobInfo,
         then: (PrintState, Run) -> PrintState = { result, _ -> result },
         action: (Network, Run) -> PrintState,
-    ) {
-        if (_state.value.busy) return
+    ): Boolean {
+        if (_state.value.busy) return false
         cancelAt = null
         _state.value = PrintState.Printing(job)
         PrintService.start(app)
@@ -284,6 +328,7 @@ class PrintController(
             }
             synchronized(this@PrintController) { _state.value = then(result, run) }
         }
+        return true
     }
 
     private fun failure(e: Throwable) = PrintState.Failed(
@@ -296,13 +341,23 @@ class PrintController(
         },
     )
 
-    private fun runDocument(network: Network, run: Run, file: StoredFile, pages: List<Int?>, job: JobInfo): PrintState {
+    private fun runDocument(
+        network: Network,
+        run: Run,
+        file: StoredFile,
+        sides: List<List<Int>>,
+        grid: SheetGrid,
+        job: JobInfo,
+    ): PrintState {
         val document = try {
             PrintDocument.open(file.file, PrintDocument.PRINT_SIZE)
         } catch (_: IOException) {
             return PrintState.Failed(R.string.file_gone)
         }
-        return document.use { runJob(network, run, documentSheets(it, pages), job) }
+        return document.use {
+            val sheets = if (grid.perSheet == 1) documentSheets(it, sides.map(List<Int>::firstOrNull)) else groupSheets(it, sides, grid)
+            runJob(network, run, sheets, job)
+        }
     }
 
     private class Contact(val ip: String, val client: StatusClient, val tracker: StatusTracker)
@@ -324,6 +379,42 @@ class PrintController(
             if (tracker.condition != null && tracker.condition != Condition.OFFLINE) return Contact(ip, client, tracker)
             if (searched || !printers.findAgain(network)) return null
             searched = true
+        }
+    }
+
+    /** Sends the command, then waits until the printer is at rest again. */
+    private fun runMaintenance(network: Network, run: Run, task: MaintenanceTask): PrintState {
+        val contact = contact(network) ?: return PrintState.Failed(R.string.offline)
+        val tracker = contact.tracker
+        when (val condition = tracker.condition) {
+            Condition.PRINTING -> return PrintState.Failed(R.string.busy_retry)
+            null, Condition.READY, Condition.PREPARING -> Unit
+            else -> return PrintState.Failed(condition.explanation)
+        }
+
+        val cleaning = task == MaintenanceTask.HEAD_CLEANING
+        val bytes = if (cleaning) headCleaningJob() else nozzleCheckJob()
+        RawPrintClient(network.socketFactory, contact.ip).send(sequenceOf(JobChunk(bytes, 1, 1f)))
+        run.sending = true
+
+        val job = MaintenanceTracker(now(), tracker.last?.pageCount, if (cleaning) CLEANING_GRACE_MS else CHECK_GRACE_MS)
+        var condition = tracker.condition
+        while (true) {
+            publish(JobProgress(1, 1, 0, allSent = true, condition = condition, code = tracker.last?.code))
+            Thread.sleep(POLL_MS)
+            val answer = contact.client.ask()
+            condition = tracker.add(answer, now())
+            when (job.status(condition, answer, now())) {
+                MaintenanceEnd.FINISHED -> {
+                    _followUp.value = task
+                    return PrintState.Done(if (cleaning) R.string.head_cleaning_done else R.string.nozzle_check_done)
+                }
+                MaintenanceEnd.LOST -> return PrintState.Failed(R.string.maintenance_lost)
+                MaintenanceEnd.TIMED_OUT -> return PrintState.Failed(
+                    condition?.takeIf { it.problem }?.explanation ?: R.string.maintenance_too_long,
+                )
+                null -> Unit
+            }
         }
     }
 
@@ -397,10 +488,12 @@ class PrintController(
         }
     }
 
+    private fun publish(job: JobTracker) = publish(job.progress())
+
     @Synchronized
-    private fun publish(job: JobTracker) {
+    private fun publish(progress: JobProgress) {
         val now = _state.value as? PrintState.Printing ?: return
-        _state.value = now.copy(progress = job.progress())
+        _state.value = now.copy(progress = progress)
     }
 
     private fun now() = SystemClock.elapsedRealtime()
@@ -411,5 +504,10 @@ class PrintController(
         const val RETRY_MS = 1_000L
         const val WATCH_MS = 4_000L
         const val SEARCH_MS = 60_000L
+
+        // How long the printer may take to report that it is busy. The L4150 has not been timed, and a
+        // cleaning that was wrongly taken as over would let the next job in too early.
+        const val CHECK_GRACE_MS = 20_000L
+        const val CLEANING_GRACE_MS = 90_000L
     }
 }

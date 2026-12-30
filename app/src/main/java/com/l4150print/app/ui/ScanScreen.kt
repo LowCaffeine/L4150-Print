@@ -360,7 +360,8 @@ fun ScanOptions(settings: Settings, onSettings: ((Settings) -> Settings) -> Unit
 
 @Composable
 fun ScanProgress(state: ScanState.Scanning) {
-    Text(stringResource(if (state.cancelling) R.string.cancelling else R.string.scanning_page, state.page), fontWeight = FontWeight.Bold)
+    val doing = if (state.card) R.string.id_scanning else R.string.scanning_page
+    Text(stringResource(if (state.cancelling) R.string.cancelling else doing, state.page), fontWeight = FontWeight.Bold)
     Bar(null)
     if (!state.cancelling) {
         Text(

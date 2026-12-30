@@ -26,6 +26,8 @@ The pages in the screenshots are sample documents, and the printer in them is a 
 
 - PDFs and photos: opened in the app, shared from another app, or picked from the "Open with" list for PDFs.
 - Preview, all, odd, even or chosen pages (`1-3,7`), copies, reverse order, colour or black and white, Draft or Normal.
+- 2 or 4 pages on one side of a sheet.
+- From other apps, through Android's own Print command.
 - Double sided by hand, with a prompt when to turn the stack over.
 - Prints in the background, with progress and Cancel in the app and in a notification.
 - Shows a running job as a row at the side or as a page of its own.
@@ -37,11 +39,13 @@ The pages in the screenshots are sample documents, and the printer in them is a 
 - Automatic colour detection, or colour, greyscale, black and white.
 - Rotate, crop, rescan, delete and reorder pages.
 - Saves to `Downloads/Scans`, shares or prints.
+- ID Scan: both sides of a card on one A4 page at real size, to print or to save.
 
 **Printer**
 
 - Finds the printer on the network, and finds it again when its IP address changes.
 - Shows Ready, Printing, Busy, Out of paper, Offline and other problems.
+- Nozzle check and head cleaning.
 - Light, dark or following the system.
 
 The app only talks to the printer on your own network and collects no data. Your pages and their text never leave the phone. When the app starts for the first time, Google Play services may download a font for emoji (about 3 MB) for it.
@@ -50,7 +54,7 @@ The app only talks to the printer on your own network and collects no data. Your
 
 You need a phone or tablet with Android 8.0 or later, on the same Wi-Fi network as an Epson L4150.
 
-1. On the device, open the [Releases page](https://github.com/LowCaffeine/L4150-Print/releases) and download `L4150-Print-v1.5.0.apk`.
+1. On the device, open the [Releases page](https://github.com/LowCaffeine/L4150-Print/releases) and download `L4150-Print-v2.0.0.apk`.
 2. Open the file. If Android asks, allow your browser or file app to install unknown apps. On Samsung devices, Auto Blocker (Settings > Security and privacy) has to be off during the install.
 3. Open **L4150 Print**. If Android asks, allow it to find devices on your network.
 4. Tap your printer in the list, or type its IP address.
@@ -59,9 +63,17 @@ You need a phone or tablet with Android 8.0 or later, on the same Wi-Fi network 
 
 **Print:** tap **Print**, choose a PDF or a photo, set the options and tap the print button. You can also share a file from another app to L4150 Print.
 
+**Pages per sheet:** tap **Pages per sheet** on the home screen, or set it on the print screen. With 2, the pages lie side by side on a landscape sheet. With 4, they form a 2 x 2 grid, on a landscape sheet if most of the chosen pages are wider than tall. They run from left to right, then from top to bottom. The page choice comes first; copies, reverse order and double sided then work on the finished sheets.
+
+**From other apps:** tap Print in the other app and choose **Epson L4150**. Android's print screen has the copies, page range and colour. If the printer is missing there, open Settings > Print from other apps > Printing settings and turn on L4150 Print. These jobs take turns with the app's own prints and scans, and print at real size, one-sided and in Normal quality. Pages larger than A4 are made to fit.
+
 **Double sided:** the printer prints one side only. The app prints pages 1, 3, 5 and so on, then asks you to turn the stack over and prints the other sides after you tap **Done**. The prompt stays even if the app is closed meanwhile. With an odd number of pages the last sheet gets a blank back, so the whole stack goes back in and every sheet ends up in the tray. Reverse order is switched off, because the stack has to go back in its original order.
 
 **Scan:** tap **Scan**, put a page on the glass and tap **Scan page 1**. Swap the paper and go on, then tap **Finish** to name the file and save, share or print it. Every page is stored on the device as soon as it is scanned, so an unfinished scan is still there after the app is closed. A failed or cancelled scan leaves the other pages as they are.
+
+**ID Scan:** put the card face down in the corner with the arrow mark, its long side along the short edge of the glass, and leave a tiny gap to the edges. Scan the front, turn the card over and scan the back. **Print copy** prints both sides at real size, **Just save** makes a PDF where you choose. The app deletes its own pictures of the card after that, also if the print fails, and when you leave the screen.
+
+**Maintenance** (in Settings): **Nozzle check** prints a test pattern on one sheet. If lines are missing, **Head cleaning** can help. It uses ink. Neither can be cancelled once it has started.
 
 **Searchable text** is on by default and applies to PDFs, not to JPEG images. Pages are read in the background while you place the next one. If you save before that is done, the app shows "Reading page 3 of 5" and saves the file when it is ready. Going back meanwhile stops the save. If a page cannot be read, the PDF is saved all the same and the app says which part of it has no text. 200 dpi is enough for normal print. For small print, choose 300 dpi.
 
@@ -80,13 +92,14 @@ With colour on Auto, a page without colour is saved in greyscale. The scanner ma
 - It scans or prints, not both at once.
 - The device must stay on Wi-Fi until the last page has started. Force-stopping the app or switching the device off interrupts the job.
 - Cancel stops the pages that follow. With Settings > When I cancel, stop > Midway, the current page also stops if you are quick; once the printer has the whole page, it comes out in full. Without paper, a cancel only goes through once paper is loaded.
-- Each page is fitted inside the printable area and centred, never cropped. An A4 page comes out at about 97% size because the printer needs 3 mm margins. Landscape pages are turned.
+- ID Scan, Maintenance, printing from other apps and several pages per sheet have only been tested with a simulated printer so far. See [docs/findings.md](docs/findings.md).
+- Each page opened in the app is fitted inside the printable area and centred, never cropped. An A4 page comes out at about 97% size because the printer needs 3 mm margins. Landscape pages are turned.
 - After a paper jam the job goes on without the jammed page. The app says that a page may be missing.
 - Draft is not in Epson's list for plain paper on this printer, so it may look the same as Normal.
 - PDFs with a password cannot be opened. Filled-in PDF form fields print only on Android 15 or later.
 - Searchable text works for printed text in Latin and Arabic letters. Clear handwriting mostly works, with some wrong words. Greek words come out wrong, formulas and chemical equations only partly right, and brackets in Arabic text are often left out. A page has to be upright to be read, so turn it in the app if needed. The picture of the page is never affected.
 - The PDF viewer in Samsung's My Files scrambles Arabic text when it is copied. Google Drive copies the same PDF correctly.
-- Pages are always scanned as A4. Crop them afterwards.
+- Apart from ID Scan, pages are always scanned as A4. Crop them afterwards.
 - The scanner needs up to 4 seconds after a page before it takes the next one. The app waits for it.
 - The printer is only found again in networks of up to 510 addresses around the device. Home networks usually have 254.
 - The app keeps copies of the last 8 files for the Recent list. Clear removes them.
@@ -129,6 +142,12 @@ $env:L4150_IP = "192.168.1.20"; $env:L4150_SCANS = "GREY 200, COLOUR 300"
 ```
 
 To test on the printer, print the test page from the app's settings (1 sheet). [docs/double-sided-test.pdf](docs/double-sided-test.pdf) with Double sided on (5 pages, 3 sheets) shows the page order, the turning direction and the blank last back.
+
+To try the nozzle check from a PC before using it in the app (1 sheet), put in your printer's address:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\nozzle-check.ps1 -Ip 192.168.1.20
+```
 
 ## Layout
 
